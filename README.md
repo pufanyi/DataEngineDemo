@@ -13,3 +13,5 @@ After regenerating the JSON and CSV from the native results, run `python3 script
 The public domain uses Cloudflare Rocket Loader. The atlas and archive entry scripts use `data-cfasync="false"` so the browser can initialize each page directly.
 
 The SimBox cohort runs fixed seeds per YAML. Goal-success and execution-completion rates have separate denominators. Push-T replay reports its native pass count and quota skips separately. The site explains the render, capture, and attempt timing definitions.
+
+The airborne handoff presets in **Pick & Transport** each show one measured seed 42 demonstration. Their videos use the recorded poses, the original meshes and camera calibration, and simplified scene materials. Goal evidence comes from the original physical rollouts. The fixed-seed SimBox benchmark totals describe the original cohort.

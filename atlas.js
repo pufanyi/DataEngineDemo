@@ -46,8 +46,8 @@ const CATEGORIES = [
   {
     id: "pick_transport",
     title: "Pick & Transport",
-    description: "Single-arm lifting, cross-table handoffs, object swapping, and dynamic conveyor grasping.",
-    families: ["pick_up_objects", "pick_left_place_right", "pick_right_place_left", "swap_objects", "conveyor_pick_cube"],
+    description: "Single-arm lifting, tabletop transfers, airborne handoffs, object swapping, and conveyor grasping.",
+    families: ["pick_up_objects", "pick_left_place_right", "pick_right_place_left", "handoff", "swap_objects", "conveyor_pick_cube"],
   },
   {
     id: "container_sorting",
@@ -139,6 +139,8 @@ function aggregateFolderStats(tasks) {
   let skipped = 0;
   let missing = 0;
   let mediaEpisodes = 0;
+  let measuredAccepted = 0;
+  let measuredCompleted = 0;
   const renderFpsList = [];
   for (const t of tasks) {
     const s = t.stats ?? {};
@@ -149,9 +151,13 @@ function aggregateFolderStats(tasks) {
     skipped += s.skipped ?? 0;
     missing += s.missing ?? 0;
     mediaEpisodes += s.mediaEpisodes ?? 0;
+    if (s.metric !== "demonstration") {
+      measuredAccepted += s.accepted ?? 0;
+      measuredCompleted += s.completed ?? 0;
+    }
     if (Number.isFinite(s.renderFps)) renderFpsList.push(s.renderFps);
   }
-  const rate = completed > 0 ? (100 * accepted) / completed : null;
+  const rate = measuredCompleted > 0 ? (100 * measuredAccepted) / measuredCompleted : null;
   const avgRenderFps = renderFpsList.length
     ? renderFpsList.reduce((a, b) => a + b, 0) / renderFpsList.length
     : null;
@@ -217,7 +223,8 @@ function showSummary() {
   const { study, tasks } = dataset;
   const folderCount = allFolders.length;
   const activeCatCount = new Set(allFolders.map((f) => f.categoryId)).size;
-  const totalMedia = (study.mediaEpisodes ?? 0) + (study.supplemental?.mediaEpisodes ?? 0);
+  const demos = study.handoffDemos;
+  const totalMedia = (study.mediaEpisodes ?? 0) + (study.supplemental?.mediaEpisodes ?? 0) + (demos?.mediaEpisodes ?? 0);
   const totalTrials = (study.completed ?? 0) + (study.supplemental?.completed ?? 0);
   const totalAccepted = (study.accepted ?? 0) + (study.supplemental?.accepted ?? 0);
 
@@ -246,6 +253,7 @@ function showSummary() {
   ].filter(Boolean);
   const extra = study.supplemental;
   if (extra) parts.push(`Push-T replay ${num(extra.accepted)} / ${num(extra.completed)} passed, ${num(extra.skipped)} quota skips`);
+  if (demos?.count) parts.push(`${num(demos.count)} airborne handoff demonstrations at seed ${num(demos.seed)}`);
   byId("run-summary").textContent = parts.join("  /  ");
   byId("method-study").textContent = parts.join(" · ");
 
@@ -704,10 +712,13 @@ function yamlDetails(task) {
     group: skill.group, robot: skill.robot, arm: skill.arm, skill: skill.name, ...skill.settings,
   }));
   const authored = { objects: task.objects ?? [], cameras: optics, skills: parameters, goals: task.goals ?? [] };
+  const source = /^[a-f0-9]{40}$/.test(task.sourceRevision ?? "") && /^[a-zA-Z0-9_./-]+\.yaml$/.test(task.source ?? "")
+    ? `<a href="https://github.com/pufanyi/DataEngine/blob/${task.sourceRevision}/${escape(task.source)}">${escape(yamlName(task))}</a>`
+    : escape(task.source);
   return `<h3>Preset contents</h3><div class="info-grid">${detailCard("Robot and cameras", [task.robot, ...cameras])}${detailCard("Skill sequence", sequence)}${detailCard("Scene object roles", objects)}${detailCard("Goal conditions", goals)}</div>
   <details class="details-toggle"><summary>Scene and runtime settings</summary><pre class="yaml-summary">${escape(settings)}</pre></details>
   <details class="details-toggle"><summary>Object, camera, skill, and goal parameters</summary><pre class="yaml-summary">${escape(JSON.stringify(authored, null, 2))}</pre></details>
-  <div class="info" style="margin-top:12px"><h3>Preset identity</h3><p>${escape(task.source)}</p><p class="source-path">SHA-256 ${escape(task.sha256 || "unavailable")}</p></div>`;
+  <div class="info" style="margin-top:12px"><h3>Preset identity</h3><p>${source}</p><p class="source-path">SHA-256 ${escape(task.sha256 || "unavailable")}</p></div>`;
 }
 
 function countsPanel(task) {
@@ -791,12 +802,16 @@ function attemptMarkup() {
     ["Captured frames", Number.isFinite(match.frames) ? `${num(match.frames)} at ${metric(match.fps, "fps", 0)}` : "–"],
     ["Attempt wall time", metric(match.seconds, "s")],
     ["Rollout wall time", metric(match.rolloutSeconds, "s")],
-    ["Render time", metric(match.renderSeconds, "s")],
+    ...(Number.isFinite(match.replaySeconds)
+      ? [["Video replay and export", metric(match.replaySeconds, "s")]]
+      : [["Render time", metric(match.renderSeconds, "s")]]),
     ...rolls.map((roll) => ["Wrist roll", roll]),
   ];
   if (Number.isFinite(match.sceneSetupSeconds)) readouts.push(["Scene setup", metric(match.sceneSetupSeconds, "s")]);
   if (Number.isFinite(match.recordingSeconds)) readouts.push(["Video finalization", metric(match.recordingSeconds, "s")]);
-  if (Number.isFinite(match.frames) && match.rolloutSeconds > 0) readouts.push(["Capture throughput", metric(match.frames / match.rolloutSeconds, "fps")]);
+  if (!Number.isFinite(match.replaySeconds) && Number.isFinite(match.frames) && match.rolloutSeconds > 0) {
+    readouts.push(["Capture throughput", metric(match.frames / match.rolloutSeconds, "fps")]);
+  }
   if (Number.isFinite(match.officialScore)) readouts.push(["Native reward", percentage(match.officialScore)]);
   if (Array.isArray(match.sampledBlockPose) && match.sampledBlockPose.length === 3) {
     const [x, y, yaw] = match.sampledBlockPose;
@@ -930,6 +945,7 @@ function renderTask() {
 
   const stats = task.stats;
   const executionOnly = stats.metric === "execution_completion";
+  const demonstration = stats.metric === "demonstration";
   const label = executionOnly ? "Execution completion" : task.study === "push_t" ? "Native reward pass rate" : "Goal success rate";
   const denominator = executionOnly ? stats.executionDenominator : stats.successDenominator;
   const rate = taskRate(task);
@@ -966,10 +982,15 @@ function renderTask() {
     </header>
     ${variantSwitcherHtml}
     <div class="task-metrics">${[
-      tile(percentage(rate), `${label}${Number.isFinite(denominator) ? ` · n=${denominator}` : ""}`),
-      tile(`${num(stats.accepted)} / ${num(stats.completed)}`, "Accepted / completed"),
-      tile(metric(stats.attemptMedian, "s"), "Median attempt wall"),
-      tile(metric(stats.renderFps, "fps"), "Render throughput"),
+      demonstration
+        ? tile(statusLabel(selectedAttempt?.status), "Measured demonstration outcome")
+        : tile(percentage(rate), `${label}${Number.isFinite(denominator) ? ` · n=${denominator}` : ""}`),
+      demonstration ? tile(num(selectedAttempt?.seed), "Scene seed")
+        : tile(`${num(stats.accepted)} / ${num(stats.completed)}`, "Accepted / completed"),
+      demonstration ? tile(metric(stats.rolloutMedian, "s"), "Physical rollout wall")
+        : tile(metric(stats.attemptMedian, "s"), "Median attempt wall"),
+      demonstration ? tile(num(selectedAttempt?.frames), "Recorded frames")
+        : tile(metric(stats.renderFps, "fps"), "Render throughput"),
     ].join("")}</div>
     ${distribution(stats)}
     <div class="tabs" role="tablist" aria-label="Preset information">${[["recordings", "Recordings"], ["yaml", "YAML details"], ["attempts", "All attempts"]]

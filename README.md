@@ -14,4 +14,4 @@ The public domain uses Cloudflare Rocket Loader. The atlas and archive entry scr
 
 The SimBox cohort runs fixed seeds per YAML. Goal-success and execution-completion rates have separate denominators. Push-T replay reports its native pass count and quota skips separately. The site explains the render, capture, and attempt timing definitions.
 
-The airborne handoff presets in **Pick & Transport** each show one measured seed 42 demonstration. Their videos use the recorded poses, the original meshes and camera calibration, and simplified scene materials. Goal evidence comes from the original physical rollouts. The fixed-seed SimBox benchmark totals describe the original cohort.
+The airborne handoff presets in **Pick & Transport** each show one measured seed 42 demonstration. Their videos come from native SimBox recordings, using the same RoboDojo scene, camera capture, and LeRobot v3 export as Pick Up. The Atlas uses browser-ready H.264 versions of the head and wrist streams. The fixed-seed SimBox benchmark totals describe the original cohort.

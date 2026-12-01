@@ -22,7 +22,8 @@ const statusLabel = (value) => ({
 const statusClass = (value) => value === "accepted" || value === "completed" ? "pass"
   : !value || ["missing", "pending", "skipped"].includes(value) ? "" : "fail";
 const seedLabel = (value) => String(value).padStart(2, "0");
-const attemptKey = (attempt) => attempt.seed ?? attempt.ordinal;
+const attemptKey = (attempt) => attempt.recordingKey ?? attempt.seed ?? attempt.ordinal;
+const recordingAttempts = (task) => [...(task.attempts ?? []), ...(task.showcase ?? [])];
 const sampleLabel = (task) => task.study === "push_t" ? "Trial" : "Seed";
 const attemptLabel = (task, status) => status === "accepted" && task.stats.metric === "execution_completion"
   ? "Completed" : statusLabel(status);
@@ -53,7 +54,7 @@ const CATEGORIES = [
     id: "container_sorting",
     title: "Container & Sorting",
     description: "Packing bottles and target objects into containers and arranging ordered digit tiles.",
-    families: ["object_in_container", "bottles_in_box", "bottle_in_container", "arrange_largest_number"],
+    families: ["object_in_container", "bottles_in_box", "bottle_in_container", "arrange_largest_number", "deposit_coin"],
   },
   {
     id: "stack_nest",
@@ -65,7 +66,7 @@ const CATEGORIES = [
     id: "precision_assembly",
     title: "Precision & Assembly",
     description: "Tight-tolerance insertion, bimanual penholder placement, tube racking, and screw fastening.",
-    families: ["pen_in_penholder", "insert_tubes", "fasten_screws", "insert_key"],
+    families: ["pen_in_penholder", "insert_tubes", "fasten_screws", "insert_key", "plug_in_charger", "hang_mugs"],
   },
   {
     id: "push_align",
@@ -77,7 +78,7 @@ const CATEGORIES = [
     id: "fluid_interactive",
     title: "Fluid & Interactive",
     description: "Pouring liquid into cups and bimanual button selection and pressing.",
-    families: ["pour_liquid_into_cup", "press_button"],
+    families: ["pour_liquid_into_cup", "press_button", "make_toast"],
   },
 ];
 
@@ -237,6 +238,7 @@ function buildFolders(tasks) {
   const folders = [];
   for (const folder of map.values()) {
     folder.tasks.sort((a, b) => a.id.localeCompare(b.id));
+    folder.robot = [...new Set(folder.tasks.map((task) => task.robot).filter(Boolean))].join(" · ");
     folder.stats = aggregateFolderStats(folder.tasks);
     folder.poster = bestPosterForTasks(folder.tasks);
     folder.slug = folderLabel(folder.family, folder.tasks);
@@ -255,21 +257,19 @@ function showSummary() {
   const activeCatCount = new Set(allFolders.map((f) => f.categoryId)).size;
   const demos = study.handoffDemos;
   const totalMedia = (study.mediaEpisodes ?? 0) + (study.supplemental?.mediaEpisodes ?? 0) + (demos?.mediaEpisodes ?? 0);
-  const totalTrials = (study.completed ?? 0) + (study.supplemental?.completed ?? 0);
-  const totalAccepted = (study.accepted ?? 0) + (study.supplemental?.accepted ?? 0);
 
   byId("overview-grid").innerHTML = [
-    tile(`${num(folderCount)} folders`, "Grouped task families", `${num(tasks.length)} YAML presets · ${num(activeCatCount)} categories`),
+    tile(`${num(folderCount)} folders`, "Grouped task families", `${num(study.taskCount ?? tasks.length)} SimBox presets · ${num(activeCatCount)} categories`),
     tile(`${num(study.completed)} / ${num(study.expected)}`, "SimBox trials complete", study.supplemental ? `+ ${num(study.supplemental.completed)} Push-T trials` : ""),
-    tile(percentage(study.successRate), "SimBox goal success", `${num(totalAccepted)} / ${num(totalTrials)} total accepted`),
+    tile(percentage(study.successRate), "SimBox goal success", `${num(study.goalVerified)} / ${num(study.successDenominator)} evaluated trials`),
     tile(num(totalMedia), "Multi-camera videos", `${metric(study.renderFps, "fps")} render · H.264 synced`),
   ].join("");
 
   const chips = [
     study.gpuCount ? `${study.gpuCount}× ${study.gpu.replace("NVIDIA GeForce ", "")}` : study.gpu,
     `${num(folderCount)} Task Folders`,
-    `${num(tasks.length)} Presets`,
-    "Head + Dual Wrist Views",
+    `${num(study.taskCount ?? tasks.length)} SimBox presets`,
+    "Head and wrist views",
   ].filter(Boolean);
   byId("hero-chips").innerHTML = chips.map((c) => `<span class="hero-chip">${escape(c)}</span>`).join("");
 
@@ -277,9 +277,9 @@ function showSummary() {
     study.gpuCount ? `${study.gpuCount} × ${study.gpu}` : study.gpu,
     study.nodes ? `${study.nodes} nodes` : "",
     Array.isArray(study.seeds) ? `SimBox seeds ${study.seeds.join(", ")}` : "",
-    Number.isFinite(study.primaryWallSeconds) ? `${minutes(study.primaryWallSeconds)} original SimBox run` : "",
-    Number.isFinite(study.wallSeconds) ? `${minutes(study.wallSeconds)} with original infrastructure reruns` : "",
-    study.revision ? `original engine ${study.revision.slice(0, 8)}` : "",
+    Number.isFinite(study.primaryWallSeconds) ? `${minutes(study.primaryWallSeconds)} primary SimBox run` : "",
+    Number.isFinite(study.wallSeconds) ? `${minutes(study.wallSeconds)} through final rerun` : "",
+    study.revision ? `engine ${study.revision.slice(0, 8)}` : "",
   ].filter(Boolean);
   const refresh = study.pickRefresh;
   if (refresh?.revision) parts.push(`Pick refresh ${refresh.revision.slice(0, 8)} · ${num(refresh.fixedSeedTrials)} matched SimBox trials`);
@@ -484,7 +484,7 @@ function renderTaskList() {
     mainBtn.className = "folder-main";
     const thumbHtml = folder.poster
       ? `<img class="folder-thumb" src="${escape(folder.poster)}" alt="" loading="lazy" width="48" height="36">`
-      : `<span class="folder-thumb-placeholder">X5</span>`;
+      : `<span class="folder-thumb-placeholder" aria-hidden="true">—</span>`;
     const rerun = handoffRerun(folder.tasks);
     const rate = rerun?.rate ?? folder.stats.rate;
     const tier = rateTier(rate);
@@ -605,7 +605,7 @@ function renderGallery() {
           ${folder.poster ? `<img src="${escape(folder.poster)}" alt="${escape(folder.title)}" loading="lazy" width="480" height="300">` : ""}
           <div class="demo-card-overlays">
             <div class="demo-card-top-badges">
-              <span class="card-glass-badge">${escape(folder.study === "push_t" ? "Push-T Replay" : folder.robot || "Dual ARX X5")}</span>
+              <span class="card-glass-badge">${escape(folder.study === "push_t" ? "Push-T Replay" : folder.robot || "SimBox")}</span>
               ${demonstration && !rerun ? "" : `<span class="rate-pill ${tier}">${escape(percentage(rate))}</span>`}
             </div>
             <div class="demo-card-bottom-badges">
@@ -702,9 +702,10 @@ function setAddress() {
 }
 
 function firstAttempt(task, seed) {
-  const attempts = task.attempts ?? [];
+  const attempts = recordingAttempts(task);
   if (seed !== null && seed !== undefined) {
-    const requested = attempts.find((attempt) => String(attemptKey(attempt)) === String(seed));
+    const requested = attempts.find((attempt) => String(attemptKey(attempt)) === String(seed))
+      ?? task.showcase?.find((attempt) => String(attempt.seed) === String(seed));
     if (requested) return requested;
   }
   if (byId("only-failures").checked) {
@@ -874,13 +875,19 @@ function attemptMarkup() {
   const replayHistory = retries.length > 0
     ? `<details class="details-toggle"><summary>Earlier infrastructure attempts (${retries.length})</summary>${detailCard("Retry history", retries)}</details>`
     : "";
+  const showcase = selectedTask.showcase ?? [];
+  const showcaseStrip = showcase.length ? `<div class="seed-strip">
+  <span class="key">EARLIER RECORDINGS</span>${showcase.map((item) =>
+    `<button type="button" class="seed pass" data-seed="${escape(attemptKey(item))}" aria-pressed="${item === match}" aria-label="Earlier recording, seed ${escape(item.seed)}">${escape(seedLabel(item.seed))}</button>`
+  ).join("")}</div>` : "";
 
   return `<div class="seed-strip"><span class="key">${sampleLabel(selectedTask).toUpperCase()}</span>${attempts.map((item) => {
     const object = (item.scene || item.historical) && item.assets?.[0]?.label;
     return `<button type="button" class="seed ${statusClass(item.status)}" data-seed="${escape(attemptKey(item))}" aria-pressed="${item === match}" aria-label="${sampleLabel(selectedTask)} ${escape(attemptKey(item))} · ${escape([object, attemptLabel(selectedTask, item.status)].filter(Boolean).join(" · "))}"${object ? ` title="${escape(object)}"` : ""}>${escape(seedLabel(attemptKey(item)))}</button>`;
   }).join("")}
   ${alternate ? `<button class="seed-shortcut" type="button" data-seed="${escape(attemptKey(alternate))}">${statusClass(match.status) === "fail" ? "Jump to a success" : "Jump to a failure"}</button>` : ""}</div>
-  <div class="attempt-head"><span class="status ${statusClass(match.status)}">${escape(attemptLabel(selectedTask, match.status))}</span>${match.historical ? '<span class="key">Original key recording</span>' : ""}${match.stage ? `<span class="key">${escape(readable(match.stage))}</span>` : ""}</div>
+  ${showcaseStrip}
+  <div class="attempt-head"><span class="status ${statusClass(match.status)}">${escape(attemptLabel(selectedTask, match.status))}</span>${match.historical ? '<span class="key">Original key recording</span>' : ""}${match.recordingKey && !match.historical ? '<span class="key">Earlier recording</span>' : ""}${match.stage ? `<span class="key">${escape(readable(match.stage))}</span>` : ""}</div>
   ${prompt ? `<div class="attempt-prompt"><span class="key">PROMPT</span><p>${escape(prompt)}</p></div>` : ""}
   ${match.reason ? `<p class="reason">${escape(match.reason)}</p>` : ""}${player}
   <dl class="attempt-meta">${readouts.map(([key, value]) => `<div class="info"><dt>${escape(key)}</dt><dd>${escape(value)}</dd></div>`).join("")}</dl>${goalEvidence(match.goals)}${replayHistory}`;
@@ -1080,7 +1087,7 @@ function renderTab() {
   panel.innerHTML = selectedTab === "recordings" ? attemptMarkup()
     : selectedTab === "yaml" ? yamlDetails(selectedTask) : countsPanel(selectedTask);
   panel.querySelectorAll("button[data-seed]").forEach((button) => button.addEventListener("click", () => {
-    selectedAttempt = selectedTask.attempts.find((item) => String(attemptKey(item)) === button.dataset.seed);
+    selectedAttempt = recordingAttempts(selectedTask).find((item) => String(attemptKey(item)) === button.dataset.seed);
     setAddress();
     selectedTab = "recordings";
     renderTask();
@@ -1154,12 +1161,13 @@ async function start() {
     if (e.code === "Space" && byId("play")) {
       e.preventDefault();
       byId("play").click();
-    } else if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && selectedTask?.attempts?.length) {
-      const idx = selectedTask.attempts.indexOf(selectedAttempt);
+    } else if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && selectedTask) {
+      const attempts = recordingAttempts(selectedTask);
+      const idx = attempts.indexOf(selectedAttempt);
       if (idx < 0) return;
       const nextIdx = e.key === "ArrowRight" ? idx + 1 : idx - 1;
-      if (nextIdx >= 0 && nextIdx < selectedTask.attempts.length) {
-        selectedAttempt = selectedTask.attempts[nextIdx];
+      if (nextIdx >= 0 && nextIdx < attempts.length) {
+        selectedAttempt = attempts[nextIdx];
         setAddress();
         renderTab();
       }

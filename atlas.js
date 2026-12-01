@@ -187,6 +187,14 @@ let heroFeatureTask = null;
 let stopPlayback = () => {};
 let playbackLoop = false;
 
+function handoffRecordingLabel(task) {
+  const refreshed = dataset.study.pickRefresh?.handoffs?.[task.id]?.showcasedSeeds;
+  if (!refreshed?.length) return `${num(task.stats.mediaEpisodes)} recordings`;
+  const original = task.attempts.filter((attempt) => attempt.historical && attempt.videos?.length).length;
+  const label = `${num(refreshed.length)} new`;
+  return original ? `${label} · ${num(original)} original` : label;
+}
+
 function buildFolders(tasks) {
   const map = new Map();
   for (const task of tasks) {
@@ -195,7 +203,7 @@ function buildFolders(tasks) {
       map.set(key, {
         family: key,
         categoryId: getCategoryId(task),
-        title: task.title,
+        title: task.study === "handoff_demo" && key === "handoff" ? "Airborne handoff" : task.title,
         instruction: task.instruction,
         robot: task.robot,
         study: task.study,
@@ -464,7 +472,7 @@ function renderTaskList() {
         <span class="folder-sub">${escape(folder.slug)}</span>
       </span>
       <span class="folder-badge-col">
-        <span class="rate-pill ${tier}">${escape(percentage(rate))}</span>
+        ${folder.study === "handoff_demo" ? "" : `<span class="rate-pill ${tier}">${escape(percentage(rate))}</span>`}
         <span class="variant-count">${escape(variantLabel)}</span>
       </span>`;
     mainBtn.addEventListener("click", () => {
@@ -510,7 +518,7 @@ function renderTaskList() {
         vBtn.setAttribute("aria-current", String(task === selectedTask));
         const r = taskRate(task);
         const shortVariant = task.variant || yamlName(task);
-        const variantStats = task.stats.metric === "demonstration" ? `${num(task.stats.mediaEpisodes)} recordings`
+        const variantStats = task.stats.metric === "demonstration" ? handoffRecordingLabel(task)
           : `${percentage(r)} · ${num(task.stats.accepted)}/${num(task.stats.completed)}`;
         vBtn.innerHTML = `<span class="variant-item-label">${escape(shortVariant)}</span>
           <span class="variant-item-stat">${escape(variantStats)}</span>`;
@@ -563,7 +571,7 @@ function renderGallery() {
       const skipW = Math.max(0, Math.min(100, (100 * s.skipped) / denom));
       const variantChips = folder.tasks.map((t) => {
         const r = taskRate(t);
-        return `<button type="button" class="card-variant-chip" data-open-task="${escape(t.id)}">${escape(t.variant || yamlName(t))} <span>${demonstration ? `${num(t.stats.mediaEpisodes)} recordings` : escape(percentage(r))}</span></button>`;
+        return `<button type="button" class="card-variant-chip" data-open-task="${escape(t.id)}">${escape(t.variant || yamlName(t))} <span>${escape(demonstration ? handoffRecordingLabel(t) : percentage(r))}</span></button>`;
       }).join("");
       const primaryId = folder.tasks[0].id;
       return `<article class="demo-card">
@@ -979,10 +987,10 @@ function renderTask() {
       <span>${num(siblings.length)} presets in folder</span>
     </div>
     <div class="variant-pills">${siblings.map((sibling) => {
-      const r = taskRate(sibling);
+      const variantStat = sibling.stats.metric === "demonstration" ? handoffRecordingLabel(sibling) : percentage(taskRate(sibling));
       return `<button type="button" class="variant-pill" data-sibling="${escape(sibling.id)}" aria-pressed="${sibling === task}">
         <span>${escape(sibling.variant || yamlName(sibling))}</span>
-        <span class="vp-rate">${escape(percentage(r))}</span>
+        <span class="vp-rate">${escape(variantStat)}</span>
       </button>`;
     }).join("")}</div>
   </div>` : "";

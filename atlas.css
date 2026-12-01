@@ -743,6 +743,13 @@ input[type=checkbox] { accent-color: var(--green); }
   font: 600 10.5px/1.2 var(--mono);
   flex-shrink: 0;
   opacity: .85;
+  text-align: right;
+}
+.handoff-recording-count {
+  display: block;
+  margin-top: 2px;
+  font: inherit;
+  font-weight: 500;
 }
 
 /* Task Detail Panel */

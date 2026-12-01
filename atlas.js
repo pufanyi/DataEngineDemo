@@ -247,10 +247,12 @@ function showSummary() {
     study.gpuCount ? `${study.gpuCount} × ${study.gpu}` : study.gpu,
     study.nodes ? `${study.nodes} nodes` : "",
     Array.isArray(study.seeds) ? `SimBox seeds ${study.seeds.join(", ")}` : "",
-    Number.isFinite(study.primaryWallSeconds) ? `${minutes(study.primaryWallSeconds)} initial SimBox run` : "",
-    Number.isFinite(study.wallSeconds) ? `${minutes(study.wallSeconds)} with infrastructure reruns` : "",
-    study.revision ? `engine ${study.revision.slice(0, 8)}` : "",
+    Number.isFinite(study.primaryWallSeconds) ? `${minutes(study.primaryWallSeconds)} original SimBox run` : "",
+    Number.isFinite(study.wallSeconds) ? `${minutes(study.wallSeconds)} with original infrastructure reruns` : "",
+    study.revision ? `original engine ${study.revision.slice(0, 8)}` : "",
   ].filter(Boolean);
+  const refresh = study.pickRefresh;
+  if (refresh?.revision) parts.push(`Pick refresh ${refresh.revision.slice(0, 8)} · ${num(refresh.fixedSeedTrials)} matched SimBox trials`);
   const extra = study.supplemental;
   if (extra) parts.push(`Push-T replay ${num(extra.accepted)} / ${num(extra.completed)} passed, ${num(extra.skipped)} quota skips`);
   if (demos?.count) parts.push(demos.randomizedCount

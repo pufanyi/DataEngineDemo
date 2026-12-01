@@ -253,7 +253,9 @@ function showSummary() {
   ].filter(Boolean);
   const extra = study.supplemental;
   if (extra) parts.push(`Push-T replay ${num(extra.accepted)} / ${num(extra.completed)} passed, ${num(extra.skipped)} quota skips`);
-  if (demos?.count) parts.push(`${num(demos.count)} airborne handoff demonstrations at seed ${num(demos.seed)}`);
+  if (demos?.count) parts.push(demos.randomizedCount
+    ? `${num(demos.randomizedCount)} randomized airborne handoffs`
+    : `${num(demos.count)} airborne handoff demonstrations`);
   byId("run-summary").textContent = parts.join("  /  ");
   byId("method-study").textContent = parts.join(" · ");
 
@@ -506,8 +508,10 @@ function renderTaskList() {
         vBtn.setAttribute("aria-current", String(task === selectedTask));
         const r = taskRate(task);
         const shortVariant = task.variant || yamlName(task);
+        const variantStats = task.stats.metric === "demonstration" ? `${num(task.stats.mediaEpisodes)} recordings`
+          : `${percentage(r)} · ${num(task.stats.accepted)}/${num(task.stats.completed)}`;
         vBtn.innerHTML = `<span class="variant-item-label">${escape(shortVariant)}</span>
-          <span class="variant-item-stat">${escape(percentage(r))} · ${num(task.stats.accepted)}/${num(task.stats.completed)}</span>`;
+          <span class="variant-item-stat">${escape(variantStats)}</span>`;
         vBtn.addEventListener("click", () => {
           expandedFolders.add(folder.family);
           selectTask(task);
@@ -549,6 +553,7 @@ function renderGallery() {
     const catStats = aggregateFolderStats(catTasks);
     const cardsHtml = catFolders.map((folder) => {
       const s = folder.stats;
+      const demonstration = folder.study === "handoff_demo";
       const tier = rateTier(s.rate);
       const denom = s.expected || 1;
       const passW = Math.max(0, Math.min(100, (100 * s.accepted) / denom));
@@ -556,7 +561,7 @@ function renderGallery() {
       const skipW = Math.max(0, Math.min(100, (100 * s.skipped) / denom));
       const variantChips = folder.tasks.map((t) => {
         const r = taskRate(t);
-        return `<button type="button" class="card-variant-chip" data-open-task="${escape(t.id)}">${escape(t.variant || yamlName(t))} <span>${escape(percentage(r))}</span></button>`;
+        return `<button type="button" class="card-variant-chip" data-open-task="${escape(t.id)}">${escape(t.variant || yamlName(t))} <span>${demonstration ? `${num(t.stats.mediaEpisodes)} recordings` : escape(percentage(r))}</span></button>`;
       }).join("");
       const primaryId = folder.tasks[0].id;
       return `<article class="demo-card">
@@ -565,7 +570,7 @@ function renderGallery() {
           <div class="demo-card-overlays">
             <div class="demo-card-top-badges">
               <span class="card-glass-badge">${escape(folder.study === "push_t" ? "Push-T Replay" : folder.robot || "Dual ARX X5")}</span>
-              <span class="rate-pill ${tier}">${escape(percentage(s.rate))}</span>
+              ${demonstration ? "" : `<span class="rate-pill ${tier}">${escape(percentage(s.rate))}</span>`}
             </div>
             <div class="demo-card-bottom-badges">
               <span class="card-glass-badge">${num(s.mediaEpisodes)} videos · ${num(folder.tasks.length)} ${folder.tasks.length === 1 ? "preset" : "presets"}</span>
@@ -578,14 +583,14 @@ function renderGallery() {
             <span class="demo-card-slug">${escape(folder.slug)}</span>
           </button>
           <p class="demo-card-desc">${escape(folder.instruction || "Inspect recordings, goal outcomes, and YAML configuration.")}</p>
-          <div class="demo-card-bar">
+          ${demonstration ? "" : `<div class="demo-card-bar">
             <div class="outcome-bar" aria-hidden="true">
               <span class="pass" style="width:${passW}%"></span>
               <span class="fail" style="width:${failW}%"></span>
               <span class="skipped" style="width:${skipW}%"></span>
             </div>
             <span>${num(s.accepted)}/${num(s.completed)} passed</span>
-          </div>
+          </div>`}
           <div class="demo-card-variants">${variantChips}</div>
         </div>
       </article>`;
@@ -819,6 +824,14 @@ function attemptMarkup() {
   }
   const prompt = match.instruction || selectedTask.instruction;
   if (assets) readouts.push(["Selected assets", assets]);
+  if (match.scene) {
+    readouts.push(
+      ["Distractors", num(match.scene.distractors)],
+      ["Head camera height", metric(match.scene.headCameraHeightM, "m", 3)],
+      ["Room light", readable(match.scene.roomLight)],
+      ...Object.entries(match.scene.materials ?? {}).map(([surface, finish]) => [`${readable(surface)} material`, finish]),
+    );
+  }
   if (match.detailedInstruction && match.detailedInstruction !== prompt) readouts.push(["Detailed prompt", match.detailedInstruction]);
   const retries = (match.infrastructureRetries ?? []).map((retry) =>
     [statusLabel(retry.status), retry.stage && readable(retry.stage), retry.reason].filter(Boolean).join(" · "));
@@ -826,9 +839,12 @@ function attemptMarkup() {
     ? `<details class="details-toggle"><summary>Earlier infrastructure attempts (${retries.length})</summary>${detailCard("Retry history", retries)}</details>`
     : "";
 
-  return `<div class="seed-strip"><span class="key">${sampleLabel(selectedTask).toUpperCase()}</span>${attempts.map((item) => `<button type="button" class="seed ${statusClass(item.status)}" data-seed="${escape(attemptKey(item))}" aria-pressed="${item === match}" aria-label="${sampleLabel(selectedTask)} ${escape(attemptKey(item))} · ${escape(attemptLabel(selectedTask, item.status))}">${escape(seedLabel(attemptKey(item)))}</button>`).join("")}
+  return `<div class="seed-strip"><span class="key">${sampleLabel(selectedTask).toUpperCase()}</span>${attempts.map((item) => {
+    const object = (item.scene || item.historical) && item.assets?.[0]?.label;
+    return `<button type="button" class="seed ${statusClass(item.status)}" data-seed="${escape(attemptKey(item))}" aria-pressed="${item === match}" aria-label="${sampleLabel(selectedTask)} ${escape(attemptKey(item))} · ${escape([object, attemptLabel(selectedTask, item.status)].filter(Boolean).join(" · "))}"${object ? ` title="${escape(object)}"` : ""}>${escape(seedLabel(attemptKey(item)))}</button>`;
+  }).join("")}
   ${alternate ? `<button class="seed-shortcut" type="button" data-seed="${escape(attemptKey(alternate))}">${statusClass(match.status) === "fail" ? "Jump to a success" : "Jump to a failure"}</button>` : ""}</div>
-  <div class="attempt-head"><span class="status ${statusClass(match.status)}">${escape(attemptLabel(selectedTask, match.status))}</span>${match.stage ? `<span class="key">${escape(readable(match.stage))}</span>` : ""}</div>
+  <div class="attempt-head"><span class="status ${statusClass(match.status)}">${escape(attemptLabel(selectedTask, match.status))}</span>${match.historical ? '<span class="key">Original key recording</span>' : ""}${match.stage ? `<span class="key">${escape(readable(match.stage))}</span>` : ""}</div>
   ${prompt ? `<div class="attempt-prompt"><span class="key">PROMPT</span><p>${escape(prompt)}</p></div>` : ""}
   ${match.reason ? `<p class="reason">${escape(match.reason)}</p>` : ""}${player}
   <dl class="attempt-meta">${readouts.map(([key, value]) => `<div class="info"><dt>${escape(key)}</dt><dd>${escape(value)}</dd></div>`).join("")}</dl>${goalEvidence(match.goals)}${replayHistory}`;
@@ -987,7 +1003,7 @@ function renderTask() {
         : tile(percentage(rate), `${label}${Number.isFinite(denominator) ? ` · n=${denominator}` : ""}`),
       demonstration ? tile(num(selectedAttempt?.seed), "Scene seed")
         : tile(`${num(stats.accepted)} / ${num(stats.completed)}`, "Accepted / completed"),
-      demonstration ? tile(metric(stats.rolloutMedian, "s"), "Physical rollout wall")
+      demonstration ? tile(metric(selectedAttempt?.rolloutSeconds, "s"), "Physical rollout wall")
         : tile(metric(stats.attemptMedian, "s"), "Median attempt wall"),
       demonstration ? tile(num(selectedAttempt?.frames), "Recorded frames")
         : tile(metric(stats.renderFps, "fps"), "Render throughput"),
@@ -1026,10 +1042,8 @@ function renderTab() {
   panel.querySelectorAll("button[data-seed]").forEach((button) => button.addEventListener("click", () => {
     selectedAttempt = selectedTask.attempts.find((item) => String(attemptKey(item)) === button.dataset.seed);
     setAddress();
-    if (selectedTab !== "recordings") {
-      selectedTab = "recordings";
-      renderTask();
-    } else renderTab();
+    selectedTab = "recordings";
+    renderTask();
     byId("tab-body").querySelector(`button[data-seed="${CSS.escape(button.dataset.seed)}"]`)?.focus({ preventScroll: true });
   }));
   if (selectedTab === "recordings") bindPlayer(panel);

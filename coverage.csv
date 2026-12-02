@@ -5,6 +5,14 @@ franka_arrange_largest_number,arrange_largest_number,Franka,workflows/simbox/cor
 franka_arrange_largest_number_no_distractors,arrange_largest_number,Franka,workflows/simbox/core/configs/tasks/robodojo/arrange_largest_number/franka_arrange_largest_number_no_distractors.yaml,absent,8
 bottle_in_container,bottle_in_container,Franka,workflows/simbox/core/configs/tasks/robodojo/bottle_in_container/bottle_in_container.yaml,absent,8
 dual_x5_bottles_in_box,bottles_in_box,Dual ARX X5,workflows/simbox/core/configs/tasks/robodojo/bottles_in_box/dual_x5_bottles_in_box.yaml,simbox,8
+dual_x5_build_tower,build_tower,Dual ARX X5,workflows/simbox/core/configs/tasks/robodojo/build_tower/dual_x5_build_tower.yaml,absent,8
+dual_x5_build_tower_no_distractors,build_tower,Dual ARX X5,workflows/simbox/core/configs/tasks/robodojo/build_tower/dual_x5_build_tower_no_distractors.yaml,absent,8
+dual_x5_build_tower_partial,build_tower,Dual ARX X5,workflows/simbox/core/configs/tasks/robodojo/build_tower/dual_x5_build_tower_partial.yaml,absent,8
+dual_x5_build_tower_partial_no_distractors,build_tower,Dual ARX X5,workflows/simbox/core/configs/tasks/robodojo/build_tower/dual_x5_build_tower_partial_no_distractors.yaml,absent,8
+dual_x5_close_laptop,close_laptop,Dual ARX X5,workflows/simbox/core/configs/tasks/robodojo/close_laptop/dual_x5_close_laptop.yaml,absent,8
+dual_x5_close_laptop_no_distractors,close_laptop,Dual ARX X5,workflows/simbox/core/configs/tasks/robodojo/close_laptop/dual_x5_close_laptop_no_distractors.yaml,absent,8
+dual_x5_close_laptop_tabletop,close_laptop,Dual ARX X5,workflows/simbox/core/configs/tasks/robodojo/close_laptop/dual_x5_close_laptop_tabletop.yaml,absent,8
+dual_x5_close_laptop_tabletop_no_distractors,close_laptop,Dual ARX X5,workflows/simbox/core/configs/tasks/robodojo/close_laptop/dual_x5_close_laptop_tabletop_no_distractors.yaml,absent,8
 x5_conveyor_pick_cube,conveyor_pick_cube,ARX X5,workflows/simbox/core/configs/tasks/robodojo/conveyor_pick_cube/x5_conveyor_pick_cube.yaml,simbox,8
 x5_conveyor_pick_cube_no_distractors,conveyor_pick_cube,ARX X5,workflows/simbox/core/configs/tasks/robodojo/conveyor_pick_cube/x5_conveyor_pick_cube_no_distractors.yaml,simbox,8
 dual_x5_cover_cube_with_cup,cover_cube_with_cup,Dual ARX X5,workflows/simbox/core/configs/tasks/robodojo/cover_cube_with_cup/dual_x5_cover_cube_with_cup.yaml,simbox,8
@@ -71,4 +79,6 @@ dual_x5_stack_three_bowls,stack_three_bowls,Dual ARX X5,workflows/simbox/core/co
 franka_stack_three_bowls,stack_three_bowls,Franka,workflows/simbox/core/configs/tasks/robodojo/stack_three_bowls/franka_stack_three_bowls.yaml,absent,8
 dual_x5_stack_three_cube,stack_three_cube,Dual ARX X5,workflows/simbox/core/configs/tasks/robodojo/stack_three_cube/dual_x5_stack_three_cube.yaml,simbox,8
 franka_stack_three_cube,stack_three_cube,Franka,workflows/simbox/core/configs/tasks/robodojo/stack_three_cube/franka_stack_three_cube.yaml,absent,8
+dual_x5_store_laptop,store_laptop,Dual ARX X5,workflows/simbox/core/configs/tasks/robodojo/store_laptop/dual_x5_store_laptop.yaml,absent,8
+dual_x5_store_laptop_no_distractors,store_laptop,Dual ARX X5,workflows/simbox/core/configs/tasks/robodojo/store_laptop/dual_x5_store_laptop_no_distractors.yaml,absent,8
 dual_x5_swap_objects,swap_objects,Dual ARX X5,workflows/simbox/core/configs/tasks/robodojo/swap_objects/dual_x5_swap_objects.yaml,simbox,8

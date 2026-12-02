@@ -53,14 +53,14 @@ const CATEGORIES = [
   {
     id: "container_sorting",
     title: "Container & Sorting",
-    description: "Packing bottles and target objects into containers and arranging ordered digit tiles.",
-    families: ["object_in_container", "bottles_in_box", "bottle_in_container", "arrange_largest_number", "deposit_coin"],
+    description: "Packing objects into containers, storing laptops, and arranging ordered digit tiles.",
+    families: ["object_in_container", "bottles_in_box", "bottle_in_container", "arrange_largest_number", "deposit_coin", "store_laptop"],
   },
   {
     id: "stack_nest",
     title: "Stack, Nest & Cover",
-    description: "Multi-stage vertical stacking, concentric bowl nesting, and inverted cup covering.",
-    families: ["stack_three_cube", "stack_three_bowls", "nest_three_bowls", "cover_cube_with_cup"],
+    description: "Vertical stacking, tower assembly, bowl nesting, and inverted cup covering.",
+    families: ["stack_three_cube", "stack_three_bowls", "nest_three_bowls", "cover_cube_with_cup", "build_tower"],
   },
   {
     id: "precision_assembly",
@@ -77,8 +77,8 @@ const CATEGORIES = [
   {
     id: "fluid_interactive",
     title: "Fluid & Interactive",
-    description: "Pouring liquid into cups and bimanual button selection and pressing.",
-    families: ["pour_liquid_into_cup", "press_button", "make_toast"],
+    description: "Pouring, button pressing, toasting, and laptop closing.",
+    families: ["pour_liquid_into_cup", "press_button", "make_toast", "close_laptop"],
   },
 ];
 
@@ -256,7 +256,7 @@ function showSummary() {
   const folderCount = allFolders.length;
   const activeCatCount = new Set(allFolders.map((f) => f.categoryId)).size;
   const demos = study.handoffDemos;
-  const totalMedia = (study.mediaEpisodes ?? 0) + (study.supplemental?.mediaEpisodes ?? 0) + (demos?.mediaEpisodes ?? 0);
+  const totalMedia = (study.mediaEpisodes ?? 0) + (study.supplemental?.mediaEpisodes ?? 0) + (demos?.mediaEpisodes ?? 0) + (study.taskRefresh?.supplementalRecordings ?? 0);
 
   byId("overview-grid").innerHTML = [
     tile(`${num(folderCount)} folders`, "Grouped task families", `${num(study.taskCount ?? tasks.length)} SimBox presets · ${num(activeCatCount)} categories`),
@@ -283,6 +283,8 @@ function showSummary() {
   ].filter(Boolean);
   const refresh = study.pickRefresh;
   if (refresh?.revision) parts.push(`Pick refresh ${refresh.revision.slice(0, 8)} · ${num(refresh.fixedSeedTrials)} matched SimBox trials`);
+  const taskRefresh = study.taskRefresh;
+  if (taskRefresh) parts.push(`Handoff and new-task refresh · ${num(taskRefresh.fixedSeedTrials)} SimBox trials · ${num(taskRefresh.gpuCount)}× RTX 5090`);
   const extra = study.supplemental;
   if (extra) parts.push(`Push-T replay ${num(extra.accepted)} / ${num(extra.completed)} passed, ${num(extra.skipped)} quota skips`);
   if (demos?.count) parts.push(demos.randomizedCount
@@ -877,8 +879,8 @@ function attemptMarkup() {
     : "";
   const showcase = selectedTask.showcase ?? [];
   const showcaseStrip = showcase.length ? `<div class="seed-strip">
-  <span class="key">EARLIER RECORDINGS</span>${showcase.map((item) =>
-    `<button type="button" class="seed pass" data-seed="${escape(attemptKey(item))}" aria-pressed="${item === match}" aria-label="Earlier recording, seed ${escape(item.seed)}">${escape(seedLabel(item.seed))}</button>`
+  <span class="key">${showcase.some((item) => item.recordingLabel) ? "ADDITIONAL RECORDINGS" : "EARLIER RECORDINGS"}</span>${showcase.map((item) =>
+    `<button type="button" class="seed ${statusClass(item.status)}" data-seed="${escape(attemptKey(item))}" aria-pressed="${item === match}" aria-label="${escape(item.recordingLabel ?? `Earlier recording, seed ${item.seed}`)}">${escape(item.recordingLabel ?? seedLabel(item.seed))}</button>`
   ).join("")}</div>` : "";
 
   return `<div class="seed-strip"><span class="key">${sampleLabel(selectedTask).toUpperCase()}</span>${attempts.map((item) => {
@@ -887,7 +889,7 @@ function attemptMarkup() {
   }).join("")}
   ${alternate ? `<button class="seed-shortcut" type="button" data-seed="${escape(attemptKey(alternate))}">${statusClass(match.status) === "fail" ? "Jump to a success" : "Jump to a failure"}</button>` : ""}</div>
   ${showcaseStrip}
-  <div class="attempt-head"><span class="status ${statusClass(match.status)}">${escape(attemptLabel(selectedTask, match.status))}</span>${match.historical ? '<span class="key">Original key recording</span>' : ""}${match.recordingKey && !match.historical ? '<span class="key">Earlier recording</span>' : ""}${match.stage ? `<span class="key">${escape(readable(match.stage))}</span>` : ""}</div>
+  <div class="attempt-head"><span class="status ${statusClass(match.status)}">${escape(attemptLabel(selectedTask, match.status))}</span>${match.historical ? '<span class="key">Original key recording</span>' : ""}${match.recordingKey && !match.historical ? `<span class="key">${escape(match.recordingLabel ?? "Earlier recording")}</span>` : ""}${match.stage ? `<span class="key">${escape(readable(match.stage))}</span>` : ""}</div>
   ${prompt ? `<div class="attempt-prompt"><span class="key">PROMPT</span><p>${escape(prompt)}</p></div>` : ""}
   ${match.reason ? `<p class="reason">${escape(match.reason)}</p>` : ""}${player}
   <dl class="attempt-meta">${readouts.map(([key, value]) => `<div class="info"><dt>${escape(key)}</dt><dd>${escape(value)}</dd></div>`).join("")}</dl>${goalEvidence(match.goals)}${replayHistory}`;
@@ -1029,7 +1031,10 @@ function renderTask() {
     }).join("")}</div>
   </div>` : "";
 
-  const successMetric = rerun
+  const handoffComparison = dataset.study.taskRefresh?.handoffs?.[task.id];
+  const successMetric = handoffComparison
+    ? tile(percentage(rate), `Goal success · n=${denominator}`, `Previously ${num(handoffComparison.baselineAccepted)}/${num(handoffComparison.trials)} passed on these seeds`)
+    : rerun
     ? tile(percentage(rerun.rate), `Latest handoff rerun success · n=${num(rerun.trials)}`, `${num(rerun.accepted)}/${num(rerun.trials)} passed`)
     : demonstration ? tile(statusLabel(selectedAttempt?.status), "Measured demonstration outcome")
       : tile(percentage(rate), `${label}${Number.isFinite(denominator) ? ` · n=${denominator}` : ""}`);

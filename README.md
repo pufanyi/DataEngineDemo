@@ -13,6 +13,6 @@ After regenerating the JSON and CSV from the native results, run `python3 script
 
 The public domain uses Cloudflare Rocket Loader. The atlas and archive entry scripts use `data-cfasync="false"` so the browser can initialize each page directly.
 
-The SimBox cohort uses seeds 0–7 for each of the 73 YAMLs across 26 task families. Each preset records its authored YAML digest and source revision. Goal success and execution completion have separate denominators. Push-T replay reports its native pass count and quota skips.
+The SimBox cohort uses seeds 0–7 for each of the 83 YAMLs across 29 task families. Each preset records its authored YAML digest and source revision. Goal success and execution completion have separate denominators. Push-T replay reports its native pass count and quota skips.
 
-The airborne handoff presets both have fixed-seed outcomes. Their earlier randomized demonstrations and original seed 42 recordings remain available under **Earlier recordings**. The browser copies use H.264 with a shared frame count and frame rate across views.
+The airborne handoff presets both have fixed-seed outcomes. The rerun uses the original seed IDs and target assets and reports the baseline beside each direction. Initial target positions differ by more than 1 cm in 10 of the 16 handoff trials. Earlier randomized demonstrations and the original seed 42 recordings remain available under **Earlier recordings**. The browser copies use H.264 with a shared frame count and frame rate across views.

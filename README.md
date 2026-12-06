@@ -1,24 +1,27 @@
 ---
-title: DataEngine Demo
+title: DataEngine Agent Pipeline
 emoji: 🤖
 colorFrom: green
 colorTo: gray
 sdk: static
 app_file: index.html
+fullWidth: true
+header: mini
+short_description: Review and publish generated X5 datasets
 ---
 
-# DataEngine Demo
+# DataEngine Agent Pipeline
 
-The RoboDojo Task Atlas covers every SimBox preset in DataEngine's RoboDojo task directory. Each entry links to its source YAML and shows the seed outcomes, timing, and available synchronized camera recordings. The earlier demo gallery and comparison plots are available at `archive.html`.
+The [Pipeline runs workspace](https://pufanyi-dataenginedemo.static.hf.space/) shows pending and published X5 runs. Select a run and a seed to inspect the instruction, outcomes, timings, token usage, and camera recordings on one page. Use **Review & approve** on a pending run and merge its Hugging Face pull request to publish it. The queue lists dataset PRs submitted by the Space owner. Public Space pull requests are visible through their review links.
 
-Generated X5 datasets appear on the [Space homepage](https://pufanyi-dataenginedemo.static.hf.space/). The prompt pipeline bundles each run under `datasets/<run-id>/` and opens a pull request on the Space. Open **Pending review** to inspect seed outcomes, instructions and camera recordings. Select **Review & approve**, then merge the pull request on Hugging Face to publish the dataset. Public Space pull requests are visible through their review links. The published gallery groups runs by preset family and lists the latest result first.
+The prompt pipeline writes the run files under `datasets/<run-id>/`. It refreshes the embedded `pipeline-runs` snapshot in `index.html` for local browsing and opens a dataset pull request on the Space. Published runs and the review queue refresh directly from the Hub.
 
+- `atlas.html` contains the X5 benchmark and its offline data snapshot. The earlier recordings and comparison plots are in `archive.html`.
 - `benchmark.json` contains the published task summaries and attempt ledger.
 - `preset-summary.csv` contains comparable success, coverage, speed, and wrist-roll statistics per preset.
 - `attempts.csv` contains the per-attempt statistics for analysis.
 - `coverage.csv` lists every YAML and its coverage in the previous Atlas.
 - `videos/robodojo-full/` and `posters/robodojo-full/` contain selected recordings from the latest rerun. The ledger reports every fixed seed.
-- `index.html` embeds the benchmark data to support browsing an offline checkout.
 
 After regenerating the JSON and CSV from the native results, run `python3 scripts/embed_benchmark.py` and check synchronized playback and task selection in a browser. GitHub Pages publishes the root of `main`.
 

@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#0f211e">
-  <meta name="description" content="Explore categorized DataEngine RoboDojo manipulation tasks, folder-grouped YAML presets, outcomes, render timing, and synchronized camera recordings.">
-  <title>DataEngine · RoboDojo Task Atlas</title>
-  <link rel="stylesheet" href="atlas.css?v=robodojo-full">
+  <meta name="description" content="Explore generated robot manipulation datasets, replay camera recordings, and compare RoboDojo benchmark results.">
+  <title>DataEngine · Datasets and RoboDojo Task Atlas</title>
+  <link rel="stylesheet" href="atlas.css?v=generated-datasets">
   <script defer data-cfasync="false" src="atlas.js?v=b8fe403cdc7b"></script>
 </head>
 <body>
@@ -14,13 +14,11 @@
     <div class="shell mast-inner">
       <a class="brand" href="./" aria-label="DataEngine home">
         <span class="brand-mark">DE</span>
-        <span class="brand-text">DataEngine<span class="brand-dim"> / RoboDojo Atlas</span></span>
+        <span class="brand-text">DataEngine</span>
       </a>
       <nav aria-label="Primary navigation">
-        <a href="#categories">Categories</a>
+        <a href="#datasets">Generated datasets</a>
         <a href="#catalog">Task Atlas</a>
-        <a href="prompt-runs/">Prompt runs</a>
-        <a href="#method">Method</a>
         <a href="archive.html" class="nav-external">Earlier demos <span aria-hidden="true">↗</span></a>
       </nav>
     </div>
@@ -31,14 +29,13 @@
       <div class="hero-backdrop" aria-hidden="true"></div>
       <div class="shell hero-inner">
         <div class="hero-copy">
-          <p class="eyebrow"><span class="rec-dot"></span> ROBODOJO <span class="slash">/</span> ARX X5 AND FRANKA BENCHMARK</p>
-          <h1>RoboDojo Task Atlas</h1>
-          <p class="lede">Categorized synthetic manipulation rollouts from DataEngine. Browse task folders by manipulation skill, compare distractor variants, inspect failure modes, and play synchronized head and wrist cameras.</p>
+          <h1>Robot manipulation data</h1>
+          <p class="lede">Browse generated episodes, replay head and wrist recordings, and compare results across RoboDojo benchmark tasks.</p>
           <div class="hero-chips" id="hero-chips" aria-label="Benchmark highlights"></div>
           <div class="hero-links">
-            <a class="primary" href="#catalog">Explore the atlas <span aria-hidden="true">↓</span></a>
+            <a class="primary" href="#datasets">Browse generated datasets <span aria-hidden="true">↓</span></a>
+            <a class="quiet" href="#catalog">Explore the Task Atlas</a>
             <button class="hero-ghost" type="button" id="hero-gallery-btn">Visual category gallery</button>
-            <a class="quiet" href="#method">Benchmark method</a>
           </div>
         </div>
         <figure class="hero-media">
@@ -50,6 +47,17 @@
             </div>
           </div>
         </figure>
+      </div>
+    </section>
+
+    <section class="shell datasets" id="datasets" aria-labelledby="datasets-heading">
+      <div class="section-head">
+        <h2 id="datasets-heading">Generated datasets</h2>
+      </div>
+      <div class="dataset-grid">
+<!-- generated-datasets:start -->
+<article class="dataset-card"><a class="dataset-preview" href="datasets/cover-blocks-random-reveal-f4ad0c6746/" aria-label="View Cover blocks by color"><img src="datasets/cover-blocks-random-reveal-f4ad0c6746/preview.jpg" alt="" width="480" height="360" loading="lazy"></a><div class="dataset-card-body"><p class="dataset-meta">Randomized reveal order · <time datetime="2026-12-06">2026-12-06</time></p><h3><a href="datasets/cover-blocks-random-reveal-f4ad0c6746/">Cover blocks by color</a></h3><p class="dataset-instruction">Cover the blocks left to right, remember their colors, then uncover red, green, and blue in order.</p><div class="dataset-result"><strong>6/6 accepted</strong><a href="datasets/cover-blocks-random-reveal-f4ad0c6746/">View latest run <span aria-hidden="true">→</span></a></div><details><summary>Earlier runs (1)</summary><ul><li><a href="datasets/cover-blocks-fixed-order-4dcd506781/">Fixed reveal order</a><span>5/6 accepted</span></li></ul></details></div></article>
+<!-- generated-datasets:end -->
       </div>
     </section>
 

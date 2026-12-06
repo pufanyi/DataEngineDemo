@@ -1376,6 +1376,67 @@ input[type=checkbox] { accent-color: var(--green); }
   color: var(--muted);
 }
 
+/* Generated datasets */
+.datasets {
+  padding-block: 38px 42px;
+  scroll-margin-top: 100px;
+}
+.dataset-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 535px), 1fr));
+  gap: 16px;
+}
+.dataset-card {
+  display: flex;
+  flex-wrap: wrap;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+}
+.dataset-preview {
+  flex: 0 1 min(35%, 340px);
+  display: grid;
+  align-items: center;
+  background: var(--deep);
+}
+.dataset-preview img { height: 100%; min-height: 220px; object-fit: cover; }
+.dataset-card-body { flex: 1 1 300px; min-width: 0; padding: 20px 24px; }
+.dataset-meta { color: var(--muted); font-size: 13px; font-weight: 600; }
+.dataset-card h3 { margin-block: 7px 10px; font-size: clamp(21px, 2.2vw, 27px); }
+.dataset-card h3 a { text-decoration: none; }
+.dataset-card h3 a:hover { text-decoration: underline; }
+.dataset-instruction { color: var(--muted); max-width: 70ch; }
+.dataset-result { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 16px; margin-top: 16px; }
+.dataset-result strong { color: var(--green); font-size: 15px; }
+.dataset-result a { font-weight: 680; }
+.dataset-card details { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 12px; }
+.dataset-card summary, .dataset-run summary { width: fit-content; cursor: pointer; font-weight: 620; }
+.dataset-card ul { list-style: none; margin: 10px 0 0; padding: 0; }
+.dataset-card li { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 14px; }
+.dataset-card li + li { margin-top: 6px; }
+.dataset-card li span { color: var(--muted); }
+.datasets + .overview { margin-top: 0; }
+
+.dataset-run { padding-block: clamp(2rem, 5vw, 4rem); }
+.dataset-run h1 { font-size: clamp(2rem, 5vw, 3.5rem); margin: 8px 0 12px; }
+.dataset-back { display: inline-block; margin-bottom: 26px; color: var(--green); font-weight: 640; }
+.dataset-prompt { max-width: 72ch; font-size: 17px; color: var(--muted); }
+.dataset-run dl { display: flex; flex-wrap: wrap; gap: 12px 32px; margin-block: 24px 12px; }
+.dataset-run dt { color: var(--muted); font-size: 13px; }
+.dataset-run dd { font-size: 18px; font-weight: 680; margin: 0; }
+.dataset-run article { border-top: 1px solid var(--line); margin-top: 22px; padding-top: 18px; }
+.dataset-run h2 { font-size: 20px; margin-bottom: 5px; }
+.dataset-run details { margin-top: 10px; }
+.dataset-views {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+.dataset-views video { aspect-ratio: 4 / 3; background: var(--deep); border-radius: 8px; }
+.dataset-views figcaption { margin-top: 4px; color: var(--muted); }
+
 /* Responsive */
 @media (max-width: 1080px) {
   .shell { width: calc(100% - 40px); }
@@ -1403,7 +1464,12 @@ input[type=checkbox] { accent-color: var(--green); }
 }
 @media (max-width: 540px) {
   .brand-dim { display: none; }
+  .mast-inner { flex-wrap: wrap; gap: 0 8px; padding-block: 6px; }
+  .mast nav { flex-wrap: wrap; }
   .mast nav a { padding: 5px 7px; font-size: 12px; }
+  .dataset-preview { flex-basis: 100%; }
+  .dataset-preview img { min-height: 0; aspect-ratio: 16 / 10; }
+  .dataset-card-body { padding: 16px; }
   .category-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .definitions, .info-grid, .attempt-meta { grid-template-columns: 1fr; }
   .gallery-cards { grid-template-columns: 1fr; }

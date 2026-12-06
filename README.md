@@ -2,6 +2,8 @@
 
 The RoboDojo Task Atlas covers every SimBox preset in DataEngine's RoboDojo task directory. Each entry links to its source YAML and shows the seed outcomes, timing, and available synchronized camera recordings. The earlier demo gallery and comparison plots are available at `archive.html`.
 
+Generated datasets appear on the homepage under **Generated datasets**. The DataEngine prompt pipeline writes each run under `datasets/<run-id>/` and refreshes the homepage cards from the run records. The cards group runs by preset family and show the latest result first. Commit the run directory and the updated `index.html` together to publish a new dataset. Run JSON and head and wrist previews live alongside each dataset page.
+
 - `benchmark.json` contains the published task summaries and attempt ledger.
 - `preset-summary.csv` contains comparable success, coverage, speed, and wrist-roll statistics per preset.
 - `attempts.csv` contains the per-attempt statistics for analysis.

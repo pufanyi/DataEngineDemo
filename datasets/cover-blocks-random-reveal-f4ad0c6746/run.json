@@ -1,30 +1,30 @@
 {
   "schema_version": 1,
-  "id": "cover-blocks-fixed-order-4dcd506781",
-  "date": "2026-12-05",
+  "id": "cover-blocks-random-reveal-f4ad0c6746",
+  "date": "2026-12-06",
   "prompt": "Cover the blocks left to right, remember their colors, then uncover red, green, and blue in order.",
-  "source_revision": "43a5344",
-  "accepted": 5,
+  "source_revision": "43a534404621a3e601474bb6dc76ff2684d3dbf4",
+  "accepted": 6,
   "scheduled": 6,
-  "evaluation_wall_seconds": 3211.081,
-  "authoring_wall_seconds": 1334.921,
+  "evaluation_wall_seconds": 2186.97,
+  "authoring_wall_seconds": 396.993,
   "model": "gpt-6.2-sol",
   "tokens": {
-    "input_tokens": 13369142,
-    "cached_input_tokens": 13179264,
+    "input_tokens": 1911495,
+    "cached_input_tokens": 1837568,
     "cache_write_input_tokens": 0,
-    "output_tokens": 30728,
-    "reasoning_output_tokens": 8154
+    "output_tokens": 8066,
+    "reasoning_output_tokens": 1088
   },
-  "estimated_api_standard_usd": 2.004962,
+  "estimated_api_standard_usd": 0.412271,
   "attempts": [
     {
       "seed": 42,
       "status": "accepted",
       "checkpoint": null,
       "template": "workflows/simbox/core/configs/tasks/robodojo/cover_blocks_by_color/dual_x5_cover_blocks_by_color_no_distractors.yaml",
-      "template_sha256": "f9663f4f10bc9687594f5e91a77673ae99b6d81d3075270350c9cd24e9c8a47c",
-      "instruction": "Cover the blocks left to right, remember their colors, then uncover red, green, and blue in order.",
+      "template_sha256": "83e7f8b5471be84fed202cd536bcb4dfe9689cb7cee99ffde6b248ad29fc4e8c",
+      "instruction": "Cover the blocks left to right, remember their colors, then uncover green, red, and yellow in order.",
       "videos": {
         "Head camera": "videos/00-42-head.mp4",
         "Left wrist": "videos/00-42-left-wrist.mp4",
@@ -36,8 +36,8 @@
       "status": "accepted",
       "checkpoint": null,
       "template": "workflows/simbox/core/configs/tasks/robodojo/cover_blocks_by_color/dual_x5_cover_blocks_by_color_no_distractors.yaml",
-      "template_sha256": "f9663f4f10bc9687594f5e91a77673ae99b6d81d3075270350c9cd24e9c8a47c",
-      "instruction": "Cover the blocks left to right, remember their colors, then uncover red, green, and blue in order.",
+      "template_sha256": "83e7f8b5471be84fed202cd536bcb4dfe9689cb7cee99ffde6b248ad29fc4e8c",
+      "instruction": "Cover the blocks left to right, remember their colors, then uncover yellow, blue, and red in order.",
       "videos": {
         "Head camera": "videos/00-43-head.mp4",
         "Left wrist": "videos/00-43-left-wrist.mp4",
@@ -46,20 +46,24 @@
     },
     {
       "seed": 44,
-      "status": "goal_failed",
-      "checkpoint": "cover_left_release",
+      "status": "accepted",
+      "checkpoint": null,
       "template": "workflows/simbox/core/configs/tasks/robodojo/cover_blocks_by_color/dual_x5_cover_blocks_by_color_no_distractors.yaml",
-      "template_sha256": "f9663f4f10bc9687594f5e91a77673ae99b6d81d3075270350c9cd24e9c8a47c",
-      "instruction": "Cover the blocks left to right, remember their colors, then uncover red, green, and blue in order.",
-      "videos": {}
+      "template_sha256": "83e7f8b5471be84fed202cd536bcb4dfe9689cb7cee99ffde6b248ad29fc4e8c",
+      "instruction": "Cover the blocks left to right, remember their colors, then uncover blue, yellow, and red in order.",
+      "videos": {
+        "Head camera": "videos/00-44-head.mp4",
+        "Left wrist": "videos/00-44-left-wrist.mp4",
+        "Right wrist": "videos/00-44-right-wrist.mp4"
+      }
     },
     {
       "seed": 45,
       "status": "accepted",
       "checkpoint": null,
       "template": "workflows/simbox/core/configs/tasks/robodojo/cover_blocks_by_color/dual_x5_cover_blocks_by_color_no_distractors.yaml",
-      "template_sha256": "f9663f4f10bc9687594f5e91a77673ae99b6d81d3075270350c9cd24e9c8a47c",
-      "instruction": "Cover the blocks left to right, remember their colors, then uncover red, green, and blue in order.",
+      "template_sha256": "83e7f8b5471be84fed202cd536bcb4dfe9689cb7cee99ffde6b248ad29fc4e8c",
+      "instruction": "Cover the blocks left to right, remember their colors, then uncover red, yellow, and blue in order.",
       "videos": {
         "Head camera": "videos/00-45-head.mp4",
         "Left wrist": "videos/00-45-left-wrist.mp4",
@@ -71,8 +75,8 @@
       "status": "accepted",
       "checkpoint": null,
       "template": "workflows/simbox/core/configs/tasks/robodojo/cover_blocks_by_color/dual_x5_cover_blocks_by_color_no_distractors.yaml",
-      "template_sha256": "f9663f4f10bc9687594f5e91a77673ae99b6d81d3075270350c9cd24e9c8a47c",
-      "instruction": "Cover the blocks left to right, remember their colors, then uncover red, green, and blue in order.",
+      "template_sha256": "83e7f8b5471be84fed202cd536bcb4dfe9689cb7cee99ffde6b248ad29fc4e8c",
+      "instruction": "Cover the blocks left to right, remember their colors, then uncover green, yellow, and red in order.",
       "videos": {
         "Head camera": "videos/00-46-head.mp4",
         "Left wrist": "videos/00-46-left-wrist.mp4",
@@ -84,13 +88,15 @@
       "status": "accepted",
       "checkpoint": null,
       "template": "workflows/simbox/core/configs/tasks/robodojo/cover_blocks_by_color/dual_x5_cover_blocks_by_color_no_distractors.yaml",
-      "template_sha256": "f9663f4f10bc9687594f5e91a77673ae99b6d81d3075270350c9cd24e9c8a47c",
-      "instruction": "Cover the blocks left to right, remember their colors, then uncover red, green, and blue in order.",
+      "template_sha256": "83e7f8b5471be84fed202cd536bcb4dfe9689cb7cee99ffde6b248ad29fc4e8c",
+      "instruction": "Cover the blocks left to right, remember their colors, then uncover yellow, red, and green in order.",
       "videos": {
         "Head camera": "videos/00-47-head.mp4",
         "Left wrist": "videos/00-47-left-wrist.mp4",
         "Right wrist": "videos/00-47-right-wrist.mp4"
       }
     }
-  ]
+  ],
+  "label": "Randomized reveal order",
+  "preview": true
 }

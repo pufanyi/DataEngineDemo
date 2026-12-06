@@ -1436,6 +1436,23 @@ input[type=checkbox] { accent-color: var(--green); }
 }
 .dataset-views video { aspect-ratio: 4 / 3; background: var(--deep); border-radius: 8px; }
 .dataset-views figcaption { margin-top: 4px; color: var(--muted); }
+#pending-review { padding-bottom: 0; }
+#pending-review[hidden], .mast a[hidden] { display: none; }
+.review-queue { display: grid; gap: 10px; }
+.review-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.review-row p { color: var(--muted); margin-top: 3px; }
+.review-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
+.dataset-run .review-actions { margin-block: 16px; }
 
 /* Responsive */
 @media (max-width: 1080px) {

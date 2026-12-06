@@ -98,5 +98,6 @@
     }
   ],
   "label": "Randomized reveal order",
-  "preview": true
+  "preview": true,
+  "robot": "ARX X5"
 }

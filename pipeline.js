@@ -328,6 +328,16 @@
       if (Number.isFinite(attempt.wall_seconds)) metadata.append(element("span", timeLabel(attempt.wall_seconds)));
       summary.append(metadata);
       if (attempt.instruction !== run.record.prompt) summary.append(element("p", attempt.instruction, "episode-instruction"));
+      if (attempt.scene_appearance) {
+        const appearance = element("dl", null, "scene-appearance");
+        for (const [key, label] of Object.entries({ table: "Table finish", wall: "Wall finish", floor: "Floor finish", lighting: "Lighting" })) {
+          if (!attempt.scene_appearance[key]) continue;
+          const field = element("div");
+          field.append(element("dt", label), element("dd", capitalize(attempt.scene_appearance[key])));
+          appearance.append(field);
+        }
+        if (appearance.childElementCount) summary.append(appearance);
+      }
       const info = element("details", null, "template-info");
       info.append(element("summary", "Template and source"));
       const template = element("p");

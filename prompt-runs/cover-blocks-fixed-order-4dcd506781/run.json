@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "id": "cover-blocks-fixed-order-4dcd506781",
+  "date": "2026-12-05",
+  "prompt": "Cover the blocks left to right, remember their colors, then uncover red, green, and blue in order.",
+  "source_revision": "43a5344",
+  "accepted": 5,
+  "scheduled": 6,
+  "evaluation_wall_seconds": 3211.081,
+  "authoring_wall_seconds": 1334.921,
+  "model": "gpt-6.2-sol",
+  "tokens": {
+    "input_tokens": 13369142,
+    "cached_input_tokens": 13179264,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 30728,
+    "reasoning_output_tokens": 8154
+  },
+  "estimated_api_standard_usd": 2.004962,
+  "attempts": [
+    {
+      "seed": 42,
+      "status": "accepted",
+      "checkpoint": null,
+      "template": "workflows/simbox/core/configs/tasks/robodojo/cover_blocks_by_color/dual_x5_cover_blocks_by_color_no_distractors.yaml",
+      "template_sha256": "f9663f4f10bc9687594f5e91a77673ae99b6d81d3075270350c9cd24e9c8a47c",
+      "instruction": "Cover the blocks left to right, remember their colors, then uncover red, green, and blue in order.",
+      "videos": {
+        "Head camera": "videos/00-42-head.mp4",
+        "Left wrist": "videos/00-42-left-wrist.mp4",
+        "Right wrist": "videos/00-42-right-wrist.mp4"
+      }
+    },
+    {
+      "seed": 43,
+      "status": "accepted",
+      "checkpoint": null,
+      "template": "workflows/simbox/core/configs/tasks/robodojo/cover_blocks_by_color/dual_x5_cover_blocks_by_color_no_distractors.yaml",
+      "template_sha256": "f9663f4f10bc9687594f5e91a77673ae99b6d81d3075270350c9cd24e9c8a47c",
+      "instruction": "Cover the blocks left to right, remember their colors, then uncover red, green, and blue in order.",
+      "videos": {
+        "Head camera": "videos/00-43-head.mp4",
+        "Left wrist": "videos/00-43-left-wrist.mp4",
+        "Right wrist": "videos/00-43-right-wrist.mp4"
+      }
+    },
+    {
+      "seed": 44,
+      "status": "goal_failed",
+      "checkpoint": "cover_left_release",
+      "template": "workflows/simbox/core/configs/tasks/robodojo/cover_blocks_by_color/dual_x5_cover_blocks_by_color_no_distractors.yaml",
+      "template_sha256": "f9663f4f10bc9687594f5e91a77673ae99b6d81d3075270350c9cd24e9c8a47c",
+      "instruction": "Cover the blocks left to right, remember their colors, then uncover red, green, and blue in order.",
+      "videos": {}
+    },
+    {
+      "seed": 45,
+      "status": "accepted",
+      "checkpoint": null,
+      "template": "workflows/simbox/core/configs/tasks/robodojo/cover_blocks_by_color/dual_x5_cover_blocks_by_color_no_distractors.yaml",
+      "template_sha256": "f9663f4f10bc9687594f5e91a77673ae99b6d81d3075270350c9cd24e9c8a47c",
+      "instruction": "Cover the blocks left to right, remember their colors, then uncover red, green, and blue in order.",
+      "videos": {
+        "Head camera": "videos/00-45-head.mp4",
+        "Left wrist": "videos/00-45-left-wrist.mp4",
+        "Right wrist": "videos/00-45-right-wrist.mp4"
+      }
+    },
+    {
+      "seed": 46,
+      "status": "accepted",
+      "checkpoint": null,
+      "template": "workflows/simbox/core/configs/tasks/robodojo/cover_blocks_by_color/dual_x5_cover_blocks_by_color_no_distractors.yaml",
+      "template_sha256": "f9663f4f10bc9687594f5e91a77673ae99b6d81d3075270350c9cd24e9c8a47c",
+      "instruction": "Cover the blocks left to right, remember their colors, then uncover red, green, and blue in order.",
+      "videos": {
+        "Head camera": "videos/00-46-head.mp4",
+        "Left wrist": "videos/00-46-left-wrist.mp4",
+        "Right wrist": "videos/00-46-right-wrist.mp4"
+      }
+    },
+    {
+      "seed": 47,
+      "status": "accepted",
+      "checkpoint": null,
+      "template": "workflows/simbox/core/configs/tasks/robodojo/cover_blocks_by_color/dual_x5_cover_blocks_by_color_no_distractors.yaml",
+      "template_sha256": "f9663f4f10bc9687594f5e91a77673ae99b6d81d3075270350c9cd24e9c8a47c",
+      "instruction": "Cover the blocks left to right, remember their colors, then uncover red, green, and blue in order.",
+      "videos": {
+        "Head camera": "videos/00-47-head.mp4",
+        "Left wrist": "videos/00-47-left-wrist.mp4",
+        "Right wrist": "videos/00-47-right-wrist.mp4"
+      }
+    }
+  ]
+}

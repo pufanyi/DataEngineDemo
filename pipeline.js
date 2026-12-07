@@ -3,11 +3,21 @@
 (() => {
   const repo = "https://huggingface.co/spaces/pufanyi/DataEngineDemo";
   const api = "https://huggingface.co/api/spaces/pufanyi/DataEngineDemo";
+  const spaceSite = "https://pufanyi-dataenginedemo.static.hf.space/";
   const isSpace = location.hostname.endsWith(".hf.space");
   const isMirror = ["projects.pufanyi.com", "pufanyi.github.io"].includes(location.hostname);
   const isExamples = document.body.dataset.view === "examples";
   const runId = /^[a-z0-9-]+$/;
+  const archivedVideo = /^videos\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_.-]+\.mp4$/;
+  const archivedPoster = /^posters\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_.-]+\.jpg$/;
   const approvedCache = new Map();
+  const percent = new Intl.NumberFormat("en", { style: "percent", maximumFractionDigits: 2 });
+  const benchmarkLabels = {
+    goal_success: "Goal success",
+    execution_completion: "Execution completion",
+    official_reward: "Native reward pass rate",
+  };
+  let historicalReviewCatalog;
   const list = document.getElementById("runs");
   const detail = document.getElementById("run-detail");
   const query = document.getElementById("query");
@@ -57,8 +67,12 @@
     return value.replace(/[_-]+/g, " ").replace(/^\w/, character => character.toUpperCase());
   }
 
+  function hasArchivedRecordings(run) {
+    return run.status === "example" || run.record?.collection === "historical_examples";
+  }
+
   function family(run) {
-    if (run.status === "example") return run.record.title;
+    if (hasArchivedRecordings(run)) return run.record.title;
     const templates = (run.record?.attempts || []).map(attempt => attempt.template.split("/").at(-2));
     const families = [...new Set(templates.filter(Boolean))].sort();
     return families.length ? families.map(capitalize).join(", ") : capitalize(run.id);
@@ -95,10 +109,13 @@
   }
 
   function dataUrl(run, file) {
-    if (run.status === "example") return isMirror ? `https://pufanyi-dataenginedemo.static.hf.space/${file}` : file;
     if (run.status === "local" || run.embedded) return `datasets/${run.id}/${file}`;
     const revision = run.pr ? encodeURIComponent(`refs/pr/${run.pr}`) : "main";
     return `${repo}/resolve/${revision}/datasets/${run.id}/${file}`;
+  }
+
+  function archiveMediaUrl(file) {
+    return isMirror ? `${spaceSite}${file}` : file;
   }
 
   async function response(url) {
@@ -108,7 +125,17 @@
   }
 
   async function getRun(run) {
-    const record = await (await response(dataUrl(run, "run.json"))).json();
+    let record;
+    if (run.id.startsWith("historical-")) {
+      historicalReviewCatalog ??= response(isMirror ? `${spaceSite}historical-reviews.json` : "historical-reviews.json")
+        .then(result => result.json())
+        .catch(() => {
+          historicalReviewCatalog = undefined;
+          return {};
+        });
+      record = (await historicalReviewCatalog)[run.id];
+    }
+    record ??= await (await response(dataUrl(run, "run.json"))).json();
     if (record.robot !== "ARX X5" || record.id !== run.id) throw new Error("Invalid X5 run record");
     return { ...run, record };
   }
@@ -190,8 +217,14 @@
       const top = element("span", null, "run-item-top");
       top.append(element("span", family(run), "run-item-title"));
       if (run.record) {
-        const total = isExamples ? run.record.attempts.length : `${run.record.accepted}/${run.record.scheduled}`;
-        top.append(element("span", total, "run-total"));
+        const rate = outcomeRate(run.record);
+        const reference = run.record.benchmark?.reference;
+        const total = rate && !reference
+          ? rate.percentage
+          : `${run.record.attempts.length} recordings`;
+        const summary = element("span", total, "run-total");
+        if (rate && !reference) summary.title = `${rate.label}: ${rate.value}`;
+        top.append(summary);
       }
       button.append(top);
       if (run.record?.label) button.append(element("span", run.record.label, "run-item-subtitle"));
@@ -233,14 +266,41 @@
     fullScreen.href = url.href;
   }
 
-  function metrics(record) {
-    const values = [
-      ["Accepted", `${record.accepted} / ${record.scheduled}`],
+  function measuredRate(label, passed, evaluated) {
+    if (!Number.isInteger(passed) || !Number.isInteger(evaluated) || evaluated <= 0 || passed < 0 || passed > evaluated) return null;
+    const percentage = percent.format(passed / evaluated);
+    return { label, percentage, value: `${percentage} (${passed}/${evaluated})` };
+  }
+
+  function outcomeRate(record) {
+    const benchmark = record.benchmark;
+    if (benchmark) {
+      const label = benchmarkLabels[benchmark.metric];
+      const source = benchmark.reference ? "later benchmark" : "benchmark";
+      return label ? measuredRate(`${label} · ${source}`, benchmark.passed, benchmark.evaluated) : null;
+    }
+    return measuredRate("Measured task success", record.physically_passed, record.physically_assessed)
+      || measuredRate("Episode acceptance", record.accepted, record.scheduled);
+  }
+
+  function metrics(run) {
+    const record = run.record;
+    const archived = hasArchivedRecordings(run);
+    const rate = outcomeRate(record);
+    const values = [];
+    if (archived && (!rate || record.benchmark?.reference)) {
+      values.push(["Archive success rate", "Unavailable"]);
+    }
+    if (rate) values.push([rate.label, rate.value]);
+    if (!archived && rate?.label !== "Episode acceptance") {
+      values.push(["Accepted episodes", `${record.accepted} / ${record.scheduled}`]);
+    }
+    if (!archived) values.push(
       ["Authoring", timeLabel(record.authoring_wall_seconds)],
       ["Simulation + export", timeLabel(record.evaluation_wall_seconds)],
       ["Codex tokens", record.tokens ? ((record.tokens.input_tokens || 0) + (record.tokens.output_tokens || 0)).toLocaleString("en") : ""],
       ["Estimated model cost", Number.isFinite(record.estimated_api_standard_usd) ? `$${record.estimated_api_standard_usd.toFixed(2)}` : ""],
-    ];
+    );
     const group = element("dl", null, "metrics");
     for (const [label, value] of values) {
       if (!value) continue;
@@ -255,7 +315,8 @@
     const region = element("div", null, "recordings");
     const views = element("div", null, "cameras");
     const players = new Map();
-    const mediaPath = isExamples ? /^videos\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_.-]+\.mp4$/ : /^videos\/[a-z0-9-]+\.mp4$/;
+    const archived = hasArchivedRecordings(run);
+    const mediaPath = archived ? archivedVideo : /^videos\/[a-z0-9-]+\.mp4$/;
     const entries = Object.entries(attempt.videos || {})
       .filter(([, path]) => mediaPath.test(path))
       .sort(([first], [second]) => Number(second === "Head camera") - Number(first === "Head camera"));
@@ -267,13 +328,13 @@
       video.playsInline = true;
       video.preload = "metadata";
       if (label === "Head camera") {
-        if (isExamples && /^posters\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_.-]+\.jpg$/.test(attempt.poster || "")) {
-          video.poster = dataUrl(run, attempt.poster);
+        if (archived && archivedPoster.test(attempt.poster || "")) {
+          video.poster = archiveMediaUrl(attempt.poster);
         } else if (run.record.preview && attempt === run.record.attempts.find(row => row.videos?.["Head camera"])) {
           video.poster = dataUrl(run, "preview.jpg");
         }
       }
-      video.src = dataUrl(run, path);
+      video.src = archived ? archiveMediaUrl(path) : dataUrl(run, path);
       video.setAttribute("aria-label", label);
       players.set(label, video);
       figure.append(element("figcaption", label), video);
@@ -318,7 +379,8 @@
   function drawEpisodes(run) {
     const section = element("section", null, "episodes");
     const header = element("div", null, "episode-header");
-    header.append(element("h3", isExamples ? "Recordings" : "Episodes"));
+    const archived = hasArchivedRecordings(run);
+    header.append(element("h3", archived ? "Recordings" : "Episodes"));
     section.append(header);
     const attempts = run.record.attempts;
     if (!attempts.length) {
@@ -371,15 +433,15 @@
       }
     };
 
-    const showTemplate = new Set(attempts.map(row => row.template)).size > 1;
-    if (isExamples || attempts.length > 12 || showTemplate) {
-      const label = element("label", isExamples ? "Episode" : "Seed");
+    const showTemplate = !archived && new Set(attempts.map(row => row.template)).size > 1;
+    if (archived || attempts.length > 12 || showTemplate) {
+      const label = element("label", archived ? "Recording" : "Seed");
       select = element("select");
       select.id = "episode-select";
       label.htmlFor = select.id;
       attempts.forEach((attempt, index) => {
         const template = showTemplate ? ` · ${attempt.template.split("/").at(-1).replace(/\.ya?ml$/, "")}` : "";
-        const title = isExamples ? attempt.recording_label : `Seed ${attempt.seed}`;
+        const title = archived ? attempt.recording_label : `Seed ${attempt.seed}`;
         const option = element("option", `${title} · ${capitalize(attempt.status)}${template}`);
         option.value = index;
         select.append(option);
@@ -417,12 +479,14 @@
     if (run.record?.model) context.append(element("span", run.record.model, "model"));
     const actions = element("div", null, "run-actions");
     actions.append(link(isExamples ? "Examples ↑" : "Runs ↑", "#datasets", "button button-secondary back-to-runs"));
-    if (run.record && isExamples) {
-      const source = run.record.benchmark_task
-        ? `atlas.html?task=${encodeURIComponent(run.record.benchmark_task)}#catalog`
-        : "archive.html";
-      actions.append(link(run.record.benchmark_task ? "Benchmark details" : "Archive", source, "button button-secondary"));
-    } else if (run.record) {
+    const benchmarkTask = run.record?.benchmark?.task || run.record?.benchmark_task;
+    if (benchmarkTask) {
+      actions.append(link("Benchmark details", `atlas.html?task=${encodeURIComponent(benchmarkTask)}#catalog`, "button button-secondary"));
+    }
+    if (isExamples && run.record && !run.record.benchmark_task) {
+      actions.append(link("Archive", "archive.html", "button button-secondary"));
+    }
+    if (!isExamples && run.record) {
       actions.append(link("Run JSON", dataUrl(run, "run.json"), "button button-secondary", isSpace));
     }
     if (run.pr) {
@@ -434,7 +498,7 @@
     if (run.record?.label) overview.append(element("p", run.record.label, "run-variant"));
     if (run.record) {
       overview.append(element("p", run.record.prompt, "run-prompt"));
-      if (!isExamples) overview.append(metrics(run.record));
+      overview.append(metrics(run));
       detail.replaceChildren(overview, drawEpisodes(run));
     } else {
       const message = run.status === "draft" ? "Waiting for the Pipeline to finish uploading this run." : "Preview is temporarily unavailable.";

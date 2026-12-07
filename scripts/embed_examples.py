@@ -47,11 +47,31 @@ def benchmark_record(task):
     }
 
 
-def collect_examples():
+def attach_benchmark(record, current):
+    name = record["id"].removeprefix("historical-").replace("-", "_")
+    reference = name.startswith("archive_")
+    task_id = ARCHIVE_TASKS.get(name.removeprefix("archive_")) if reference else name
+    task = current.get(task_id)
+    if task is None:
+        record.pop("benchmark", None)
+        return
+    stats = task["stats"]
+    if stats["metric"] == "execution_completion":
+        passed, evaluated = stats["executionOnly"], stats["executionDenominator"]
+    else:
+        passed, evaluated = stats["goalVerified"], stats["successDenominator"]
+    record["benchmark"] = {
+        "task": task["id"],
+        "metric": stats["metric"],
+        "passed": passed,
+        "evaluated": evaluated,
+        "reference": reference,
+    }
+
+
+def collect_examples(current):
     if git("rev-parse", "--is-shallow-repository").strip() == "true":
         raise ValueError("Fetch the full Demo history before rebuilding the example catalog")
-    latest = json.loads((SITE / "benchmark.json").read_text(encoding="utf-8"))
-    current = {task["id"]: task for task in latest["tasks"] if task["robot"] == ROBOT}
     records = {}
     heads = set()
     label_revisions = {}
@@ -129,6 +149,7 @@ def collect_examples():
             }
         )
     for record in records.values():
+        attach_benchmark(record, current)
         labels = {}
         for attempt in record["attempts"]:
             labels.setdefault(attempt["recording_label"], []).append(attempt)
@@ -141,7 +162,9 @@ def collect_examples():
 
 
 def main():
-    data = collect_examples()
+    latest = json.loads((SITE / "benchmark.json").read_text(encoding="utf-8"))
+    current = {task["id"]: task for task in latest["tasks"] if task["robot"] == ROBOT}
+    data = collect_examples(current)
     html = SITE / "examples.html"
     marker = '<script id="pipeline-runs" type="application/json">'
     before, found, remainder = html.read_text(encoding="utf-8").partition(marker)
@@ -150,6 +173,15 @@ def main():
         raise ValueError("The examples data element is missing")
     encoded = json.dumps(data, ensure_ascii=False, allow_nan=False, separators=(",", ":")).replace("<", "\\u003c")
     html.write_text(before + found + encoded + closing + after, encoding="utf-8")
+    review_catalog = SITE / "historical-reviews.json"
+    if review_catalog.is_file():
+        reviews = json.loads(review_catalog.read_text(encoding="utf-8"))
+        for record in reviews.values():
+            attach_benchmark(record, current)
+        review_catalog.write_text(
+            json.dumps(reviews, ensure_ascii=False, allow_nan=False, separators=(",", ":")) + "\n",
+            encoding="utf-8",
+        )
     print(f"{sum(len(record['attempts']) for record in data)} recordings across {len(data)} tasks and variants")
 
 

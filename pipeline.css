@@ -41,6 +41,7 @@ button:disabled { cursor: default; opacity: .65; }
 .app-name { color: #d0dcd0; font-size: 13px; }
 .topbar-links { display: flex; align-items: center; gap: 16px; margin-left: auto; }
 .topbar-links a { color: #e4ede2; text-decoration: none; font-size: 13px; }
+.topbar-links .primary-nav-link { border: 1px solid #668173; border-radius: 6px; padding: 5px 9px; font-weight: 680; }
 .topbar-links a:hover, .history-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 .page-heading { display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: 14px; margin-block: 26px 22px; }

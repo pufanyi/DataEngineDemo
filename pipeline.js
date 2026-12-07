@@ -3,10 +3,21 @@
 (() => {
   const repo = "https://huggingface.co/spaces/pufanyi/DataEngineDemo";
   const api = "https://huggingface.co/api/spaces/pufanyi/DataEngineDemo";
+  const spaceSite = "https://pufanyi-dataenginedemo.static.hf.space/";
   const isSpace = location.hostname.endsWith(".hf.space");
   const isMirror = ["projects.pufanyi.com", "pufanyi.github.io"].includes(location.hostname);
+  const isExamples = document.body.dataset.view === "examples";
   const runId = /^[a-z0-9-]+$/;
+  const archivedVideo = /^videos\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_.-]+\.mp4$/;
+  const archivedPoster = /^posters\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_.-]+\.jpg$/;
   const approvedCache = new Map();
+  const percent = new Intl.NumberFormat("en", { style: "percent", maximumFractionDigits: 2 });
+  const benchmarkLabels = {
+    goal_success: "Goal success",
+    execution_completion: "Execution completion",
+    official_reward: "Native reward pass rate",
+  };
+  let historicalReviewCatalog;
   const list = document.getElementById("runs");
   const detail = document.getElementById("run-detail");
   const query = document.getElementById("query");
@@ -18,8 +29,10 @@
   const requested = runId.test(params.get("run") || "") ? params.get("run") : null;
   const requestedPr = /^[1-9]\d*$/.test(params.get("pr") || "") ? Number(params.get("pr")) : null;
   const embedded = JSON.parse(document.getElementById("pipeline-runs").textContent);
-  const badges = { pending: "Needs review", draft: "Uploading", published: "Published", local: "Local export", closed: "Closed" };
-  const fallback = embedded.map(record => ({ id: record.id, status: isSpace || isMirror ? "published" : "local", record }));
+  const badges = { pending: "Needs review", draft: "Uploading", published: "Published", local: "Local export", closed: "Closed", example: "Dual ARX X5" };
+  const fallback = isExamples
+    ? embedded.filter(record => record.robot === "Dual ARX X5").map(record => ({ id: record.id, status: "example", record }))
+    : embedded.map(record => ({ id: record.id, status: isSpace || isMirror ? "published" : "local", record }));
   let published = fallback;
   let pending = [];
   let linkedReview = null;
@@ -54,7 +67,12 @@
     return value.replace(/[_-]+/g, " ").replace(/^\w/, character => character.toUpperCase());
   }
 
+  function hasArchivedRecordings(run) {
+    return run.status === "example" || run.record?.collection === "historical_examples";
+  }
+
   function family(run) {
+    if (hasArchivedRecordings(run)) return run.record.title;
     const templates = (run.record?.attempts || []).map(attempt => attempt.template.split("/").at(-2));
     const families = [...new Set(templates.filter(Boolean))].sort();
     return families.length ? families.map(capitalize).join(", ") : capitalize(run.id);
@@ -82,6 +100,7 @@
   }
 
   function allRuns() {
+    if (isExamples) return fallback;
     return [...sorted(pending), ...sorted(published)];
   }
 
@@ -95,6 +114,10 @@
     return `${repo}/resolve/${revision}/datasets/${run.id}/${file}`;
   }
 
+  function archiveMediaUrl(file) {
+    return isMirror ? `${spaceSite}${file}` : file;
+  }
+
   async function response(url) {
     const result = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(12000) });
     if (!result.ok) throw new Error(`HTTP ${result.status}`);
@@ -102,7 +125,17 @@
   }
 
   async function getRun(run) {
-    const record = await (await response(dataUrl(run, "run.json"))).json();
+    let record;
+    if (run.id.startsWith("historical-")) {
+      historicalReviewCatalog ??= response(isMirror ? `${spaceSite}historical-reviews.json` : "historical-reviews.json")
+        .then(result => result.json())
+        .catch(() => {
+          historicalReviewCatalog = undefined;
+          return {};
+        });
+      record = (await historicalReviewCatalog)[run.id];
+    }
+    record ??= await (await response(dataUrl(run, "run.json"))).json();
     if (record.robot !== "ARX X5" || record.id !== run.id) throw new Error("Invalid X5 run record");
     return { ...run, record };
   }
@@ -183,12 +216,23 @@
       button.setAttribute("aria-current", String(run.id === selection?.id));
       const top = element("span", null, "run-item-top");
       top.append(element("span", family(run), "run-item-title"));
-      if (run.record) top.append(element("span", `${run.record.accepted}/${run.record.scheduled}`, "run-total"));
-      const bottom = element("span", null, "run-item-bottom");
-      bottom.append(badge(badges[run.status], run.status), element("time", dateLabel(runDate(run))));
+      if (run.record) {
+        const rate = outcomeRate(run.record);
+        const reference = run.record.benchmark?.reference;
+        const total = rate && !reference
+          ? rate.percentage
+          : `${run.record.attempts.length} recordings`;
+        const summary = element("span", total, "run-total");
+        if (rate && !reference) summary.title = `${rate.label}: ${rate.value}`;
+        top.append(summary);
+      }
       button.append(top);
       if (run.record?.label) button.append(element("span", run.record.label, "run-item-subtitle"));
-      button.append(bottom);
+      if (!isExamples) {
+        const bottom = element("span", null, "run-item-bottom");
+        bottom.append(badge(badges[run.status], run.status), element("time", dateLabel(runDate(run))));
+        button.append(bottom);
+      }
       button.addEventListener("click", () => {
         chooseInitialRun = false;
         selectRun(run);
@@ -198,8 +242,9 @@
       return button;
     });
     if (!rows.length) {
-      const message = query.value.trim() ? "No runs match your search." : {
-        all: "No runs are available yet.",
+      const emptySearch = isExamples ? "No examples match your search." : "No runs match your search.";
+      const message = query.value.trim() ? emptySearch : {
+        all: isExamples ? "No examples are available." : "No runs are available yet.",
         pending: isSpace || isMirror ? "No runs awaiting review." : "Open the Space to browse pending reviews.",
         published: "No published runs are available.",
       }[filter];
@@ -221,14 +266,41 @@
     fullScreen.href = url.href;
   }
 
-  function metrics(record) {
-    const values = [
-      ["Accepted", `${record.accepted} / ${record.scheduled}`],
+  function measuredRate(label, passed, evaluated) {
+    if (!Number.isInteger(passed) || !Number.isInteger(evaluated) || evaluated <= 0 || passed < 0 || passed > evaluated) return null;
+    const percentage = percent.format(passed / evaluated);
+    return { label, percentage, value: `${percentage} (${passed}/${evaluated})` };
+  }
+
+  function outcomeRate(record) {
+    const benchmark = record.benchmark;
+    if (benchmark) {
+      const label = benchmarkLabels[benchmark.metric];
+      const source = benchmark.reference ? "later benchmark" : "benchmark";
+      return label ? measuredRate(`${label} · ${source}`, benchmark.passed, benchmark.evaluated) : null;
+    }
+    return measuredRate("Measured task success", record.physically_passed, record.physically_assessed)
+      || measuredRate("Episode acceptance", record.accepted, record.scheduled);
+  }
+
+  function metrics(run) {
+    const record = run.record;
+    const archived = hasArchivedRecordings(run);
+    const rate = outcomeRate(record);
+    const values = [];
+    if (archived && (!rate || record.benchmark?.reference)) {
+      values.push(["Archive success rate", "Unavailable"]);
+    }
+    if (rate) values.push([rate.label, rate.value]);
+    if (!archived && rate?.label !== "Episode acceptance") {
+      values.push(["Accepted episodes", `${record.accepted} / ${record.scheduled}`]);
+    }
+    if (!archived) values.push(
       ["Authoring", timeLabel(record.authoring_wall_seconds)],
       ["Simulation + export", timeLabel(record.evaluation_wall_seconds)],
       ["Codex tokens", record.tokens ? ((record.tokens.input_tokens || 0) + (record.tokens.output_tokens || 0)).toLocaleString("en") : ""],
       ["Estimated model cost", Number.isFinite(record.estimated_api_standard_usd) ? `$${record.estimated_api_standard_usd.toFixed(2)}` : ""],
-    ];
+    );
     const group = element("dl", null, "metrics");
     for (const [label, value] of values) {
       if (!value) continue;
@@ -243,8 +315,10 @@
     const region = element("div", null, "recordings");
     const views = element("div", null, "cameras");
     const players = new Map();
+    const archived = hasArchivedRecordings(run);
+    const mediaPath = archived ? archivedVideo : /^videos\/[a-z0-9-]+\.mp4$/;
     const entries = Object.entries(attempt.videos || {})
-      .filter(([, path]) => /^videos\/[a-z0-9-]+\.mp4$/.test(path))
+      .filter(([, path]) => mediaPath.test(path))
       .sort(([first], [second]) => Number(second === "Head camera") - Number(first === "Head camera"));
     for (const [label, path] of entries) {
       const figure = element("figure", null, label === "Head camera" ? "camera camera-head" : "camera");
@@ -253,10 +327,14 @@
       video.muted = true;
       video.playsInline = true;
       video.preload = "metadata";
-      if (label === "Head camera" && run.record.preview && attempt === run.record.attempts.find(row => row.videos?.["Head camera"])) {
-        video.poster = dataUrl(run, "preview.jpg");
+      if (label === "Head camera") {
+        if (archived && archivedPoster.test(attempt.poster || "")) {
+          video.poster = archiveMediaUrl(attempt.poster);
+        } else if (run.record.preview && attempt === run.record.attempts.find(row => row.videos?.["Head camera"])) {
+          video.poster = dataUrl(run, "preview.jpg");
+        }
       }
-      video.src = dataUrl(run, path);
+      video.src = archived ? archiveMediaUrl(path) : dataUrl(run, path);
       video.setAttribute("aria-label", label);
       players.set(label, video);
       figure.append(element("figcaption", label), video);
@@ -301,7 +379,8 @@
   function drawEpisodes(run) {
     const section = element("section", null, "episodes");
     const header = element("div", null, "episode-header");
-    header.append(element("h3", "Episodes"));
+    const archived = hasArchivedRecordings(run);
+    header.append(element("h3", archived ? "Recordings" : "Episodes"));
     section.append(header);
     const attempts = run.record.attempts;
     if (!attempts.length) {
@@ -322,7 +401,8 @@
       if (select) select.value = index;
       const summary = element("div", null, "episode-summary");
       const metadata = element("div", null, "episode-meta");
-      metadata.append(badge(capitalize(attempt.status), attempt.status === "accepted" ? "accepted" : "failed"));
+      const statusStyle = attempt.status === "accepted" ? "accepted" : ["completed", "recorded"].includes(attempt.status) ? "example" : "failed";
+      metadata.append(badge(capitalize(attempt.status), statusStyle));
       if (attempt.checkpoint) metadata.append(element("span", capitalize(attempt.checkpoint)));
       if (attempt.failure_stage) metadata.append(element("span", `Stage: ${capitalize(attempt.failure_stage)}`));
       if (Number.isFinite(attempt.wall_seconds)) metadata.append(element("span", timeLabel(attempt.wall_seconds)));
@@ -338,27 +418,31 @@
         }
         if (appearance.childElementCount) summary.append(appearance);
       }
-      const info = element("details", null, "template-info");
-      info.append(element("summary", "Template and source"));
-      const template = element("p");
-      template.append(element("code", attempt.template));
-      info.append(template, element("p", `Revision ${run.record.source_revision || "Unavailable"}`));
-      preview.replaceChildren(summary, drawCameras(run, attempt), info);
+      preview.replaceChildren(summary, drawCameras(run, attempt));
+      if (attempt.template) {
+        const info = element("details", null, "template-info");
+        info.append(element("summary", "Template and source"));
+        const template = element("p");
+        template.append(element("code", attempt.template));
+        info.append(template, element("p", `Revision ${attempt.source_revision || run.record.source_revision || "Unavailable"}`));
+        preview.append(info);
+      }
       if (write) {
         chooseInitialRun = false;
         updateLink(run);
       }
     };
 
-    const showTemplate = new Set(attempts.map(row => row.template)).size > 1;
-    if (attempts.length > 12 || showTemplate) {
-      const label = element("label", "Seed");
+    const showTemplate = !archived && new Set(attempts.map(row => row.template)).size > 1;
+    if (archived || attempts.length > 12 || showTemplate) {
+      const label = element("label", archived ? "Recording" : "Seed");
       select = element("select");
       select.id = "episode-select";
       label.htmlFor = select.id;
       attempts.forEach((attempt, index) => {
         const template = showTemplate ? ` · ${attempt.template.split("/").at(-1).replace(/\.ya?ml$/, "")}` : "";
-        const option = element("option", `Seed ${attempt.seed} · ${capitalize(attempt.status)}${template}`);
+        const title = archived ? attempt.recording_label : `Seed ${attempt.seed}`;
+        const option = element("option", `${title} · ${capitalize(attempt.status)}${template}`);
         option.value = index;
         select.append(option);
       });
@@ -394,8 +478,17 @@
     context.append(badge(badges[run.status], run.status), element("time", dateLabel(runDate(run))));
     if (run.record?.model) context.append(element("span", run.record.model, "model"));
     const actions = element("div", null, "run-actions");
-    actions.append(link("Runs ↑", "#datasets", "button button-secondary back-to-runs"));
-    if (run.record) actions.append(link("Run JSON", dataUrl(run, "run.json"), "button button-secondary", isSpace));
+    actions.append(link(isExamples ? "Examples ↑" : "Runs ↑", "#datasets", "button button-secondary back-to-runs"));
+    const benchmarkTask = run.record?.benchmark?.task || run.record?.benchmark_task;
+    if (benchmarkTask) {
+      actions.append(link("Benchmark details", `atlas.html?task=${encodeURIComponent(benchmarkTask)}#catalog`, "button button-secondary"));
+    }
+    if (isExamples && run.record && !run.record.benchmark_task) {
+      actions.append(link("Archive", "archive.html", "button button-secondary"));
+    }
+    if (!isExamples && run.record) {
+      actions.append(link("Run JSON", dataUrl(run, "run.json"), "button button-secondary", isSpace));
+    }
     if (run.pr) {
       const ready = run.status === "pending" && run.record;
       actions.append(link(ready ? "Review & approve ↗" : "Open pull request ↗", reviewUrl(run), ready ? "button button-primary" : "button button-secondary", true));
@@ -404,7 +497,8 @@
     overview.append(header, element("h2", family(run)));
     if (run.record?.label) overview.append(element("p", run.record.label, "run-variant"));
     if (run.record) {
-      overview.append(element("p", run.record.prompt, "run-prompt"), metrics(run.record));
+      overview.append(element("p", run.record.prompt, "run-prompt"));
+      overview.append(metrics(run));
       detail.replaceChildren(overview, drawEpisodes(run));
     } else {
       const message = run.status === "draft" ? "Waiting for the Pipeline to finish uploading this run." : "Preview is temporarily unavailable.";
@@ -458,7 +552,7 @@
   }
 
   for (const run of fallback) run.embedded = true;
-  const initial = fallback.find(run => run.id === requested) || (!requested ? fallback[0] : null);
+  const initial = fallback.find(run => run.id === requested) || (isExamples || !requested ? fallback[0] : null);
   const initialIndex = /^\d+$/.test(params.get("attempt") || "") ? Number(params.get("attempt")) : null;
   selectRun(initial, initialIndex, false);
   query.addEventListener("input", drawList);
@@ -473,11 +567,16 @@
   }
   fullScreen.hidden = window.self === window.top;
   fullScreen.href = location.href;
-  refreshButton.addEventListener("click", refresh);
-  if (!isSpace && !isMirror) refreshButton.hidden = true;
-  refresh();
-  if (isSpace || isMirror) {
-    window.addEventListener("focus", refresh);
-    window.setInterval(() => { if (!document.hidden) refresh(); }, 45000);
+  if (isExamples) {
+    const count = fallback.reduce((sum, run) => sum + run.record.attempts.length, 0);
+    document.getElementById("example-count").textContent = `${count} recordings across ${fallback.length} tasks and variants`;
+  } else {
+    refreshButton.addEventListener("click", refresh);
+    if (!isSpace && !isMirror) refreshButton.hidden = true;
+    refresh();
+    if (isSpace || isMirror) {
+      window.addEventListener("focus", refresh);
+      window.setInterval(() => { if (!document.hidden) refresh(); }, 45000);
+    }
   }
 })();

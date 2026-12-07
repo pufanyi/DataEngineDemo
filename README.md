@@ -16,6 +16,7 @@ The [Pipeline runs workspace](https://pufanyi-dataenginedemo.static.hf.space/) s
 
 The prompt pipeline writes the run files under `datasets/<run-id>/`. It refreshes the embedded `pipeline-runs` snapshot in `index.html` for local browsing and opens a dataset pull request on the Space. Published runs and the review queue refresh directly from the Hub.
 
+- [Dual X5 examples](https://pufanyi-dataenginedemo.static.hf.space/examples.html) lists recordings from the current benchmark, its earlier revisions, and the original demo archive. The example catalog includes only Dual ARX X5 rigs and keeps the recorded outcome of each episode. From a checkout with the Demo's Git history, run `python3 scripts/embed_examples.py` to rebuild it. Upload referenced historical media to the Space at the paths in the catalog before deploying the examples page.
 - `atlas.html` contains the X5 benchmark and its offline data snapshot. The earlier recordings and comparison plots are in `archive.html`.
 - `benchmark.json` contains the published task summaries and attempt ledger.
 - `preset-summary.csv` contains comparable success, coverage, speed, and wrist-roll statistics per preset.
